@@ -12,6 +12,7 @@ from .resilience import ResilienceRequest, slip_proof
 from .replays import REPLAYS, replay_predictions
 from .validation import reference_comparison
 from .surface import SurfaceRequest, local_mesh
+from .assistant import Clarify, Question, answer, provider
 
 app = FastAPI(title="LunaSite", version="0.1.0")
 
@@ -47,6 +48,21 @@ def timeseries(request: Scenario):
 def slip(request: SlipRequest):
     try:
         return launch_slip(request)
+    except EphemerisUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@app.get("/api/planning-assistant")
+def assistant_status():
+    return {"anthropic_available": provider() is not None}
+
+
+@app.post("/api/planning-assistant")
+def planning_assistant(question: Question):
+    try:
+        return answer(question)
+    except Clarify as error:
+        raise HTTPException(422, str(error)) from error
     except EphemerisUnavailable as error:
         raise HTTPException(503, str(error)) from error
 

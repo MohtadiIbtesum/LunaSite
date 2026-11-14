@@ -12,6 +12,7 @@ import { ReplayPage, ValidationBadge, ValidationPage } from './MissionPages'
 import { explorerStops, RoverChallenge, useAudienceMode } from './Explorer'
 import { demoStops, Tour } from './Tour'
 import { SurfaceView } from './SurfaceView'
+import { Assistant } from './Assistant'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
@@ -214,6 +215,7 @@ function App() {
       {(mode === 'planner' || demo) && <Planning scenario={scenario} name={title} result={result} pinned={pinned} />}
       {mode === 'explorer' && <RoverChallenge sites={sites} base={scenario} />}
       {story && <Tour stops={explorerStops} timed={false} onStop={explorerStop} onClose={() => setStory(false)} />}
+      {mode === 'planner' && <Assistant scenario={scenario} />}
       <FieldGuide />
       {demoReplay && <section id="demo-replay" className="panel verdict"><div className="section-title"><h2>Mission Replay</h2><ValidationBadge /></div><iframe title="Apollo 17 mission replay" src="/backtests?mission=apollo-17" /></section>}
       {demo && <Tour stops={demoStops} timed onStop={demoStop} onClose={() => { setDemo(false); setDemoReplay(false) }} />}
