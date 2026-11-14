@@ -5,7 +5,7 @@ export const demoStops: TourStop[] = [
   { title: 'Where can we land?', caption: 'Start with a date. The regional map screens polar sites with the same Sun, Earth, and terrain calculations as the site planner.', seconds: 20, target: 'feasibility-title' },
   { title: 'Compare the terrain', caption: 'Compare de Gerlache Rim with Connecting Ridge. The pinned rows use the same July 21 landing time, so the local horizon drives the difference.', seconds: 25, target: 'site-detail' },
   { title: 'Stand on the Moon', caption: 'Look toward Earth from Connecting Ridge. The computed first day has sunlight, but local terrain obstructs Earth. Scrub the same clock across the sky and surface views.', seconds: 25, target: 'surface-viewport' },
-  { title: 'How much delay can we absorb?', caption: 'Inspect the computed Slip-Proof Score, then compare the nominal date with later dates and explore nearby alternatives.', seconds: 25, target: 'resilience-title' },
+  { title: 'How much delay can we absorb?', caption: 'Inspect the two pinned Slip-Proof Scores. Launch-slip analysis also checks alternate Malapert Massif dates around August 5 using the lander rules.', seconds: 25, target: 'resilience-title' },
   { title: 'Compare with a real mission', caption: 'Mission Replay overlays documented events and computed geometry. The Horizons badge opens the reproducible ephemeris checks.', seconds: 20, target: 'demo-replay' },
 ]
 

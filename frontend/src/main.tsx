@@ -23,6 +23,7 @@ function App() {
   const [focusLayer, setFocusLayer] = useState<string>()
   const [demo, setDemo] = useState(false)
   const [demoReplay, setDemoReplay] = useState(false)
+  const [demoRecommendation, setDemoRecommendation] = useState(false)
   const [mapVersion, setMapVersion] = useState(0)
   const [mappedName, setMappedName] = useState('')
   const [pinned, setPinned] = useState<{ scenario: Scenario; name: string }>()
@@ -71,6 +72,7 @@ function App() {
     const nominal = { ...initial, landing_utc: '2028-07-21T00:00:00.000Z' }
     const ridge = { ...nominal, latitude_deg: -89.4632, longitude_deg: -137.49, duration_hours: 72 }
     if (stop === 0) { setMapOpen(true); setMapVersion(value => value + 1); setSelected(defaultSite); apply(nominal); setDemoReplay(false) }
+    setDemoRecommendation(stop === 3)
     if (stop === 1) setPinned({ scenario: { ...nominal, latitude_deg: -88.6834, longitude_deg: -67.9321 }, name: 'de Gerlache Rim' })
     if (stop === 2) {
       setSelected('connecting-ridge'); apply(ridge); setSurfaceOpen(true)
@@ -212,13 +214,13 @@ function App() {
           </>}
         </div>
       </div>
-      {(mode === 'planner' || demo) && <Planning scenario={scenario} name={title} result={result} pinned={pinned} />}
+      {(mode === 'planner' || demo) && <Planning scenario={scenario} name={title} result={result} pinned={pinned} demoRecommendation={demoRecommendation} />}
       {mode === 'explorer' && <RoverChallenge sites={sites} base={scenario} />}
       {story && <Tour stops={explorerStops} timed={false} onStop={explorerStop} onClose={() => setStory(false)} />}
       {mode === 'planner' && <Assistant scenario={scenario} />}
       <FieldGuide />
       {demoReplay && <section id="demo-replay" className="panel verdict"><div className="section-title"><h2>Mission Replay</h2><ValidationBadge /></div><iframe title="Apollo 17 mission replay" src="/backtests?mission=apollo-17" /></section>}
-      {demo && <Tour stops={demoStops} timed onStop={demoStop} onClose={() => { setDemo(false); setDemoReplay(false) }} />}
+      {demo && <Tour stops={demoStops} timed onStop={demoStop} onClose={() => { setDemo(false); setDemoReplay(false); setDemoRecommendation(false) }} />}
       <footer><span>LunaSite · Lunar environmental planning</span><a href="/backtests">Mission Replay</a><ValidationBadge /><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>
   </>

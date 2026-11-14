@@ -2,6 +2,34 @@
 
 LunaSite compares lunar landing locations and times using NASA/JPL SPICE ephemerides and an LRO LOLA south-pole elevation model. It estimates sunlight, direct-to-Earth line of sight, and simultaneous visibility during mission windows.
 
+![LunaSite planner, feasibility map, and Mission Replay](docs/lunasite-demo.gif)
+
+[Open the local demo after starting LunaSite](http://127.0.0.1:8000/?mode=planner)
+
+## Signature features
+
+- **Feasibility map** screens the south pole by landing date and mission rules. Inspect 24, 48, or 72 hours of visibility and open a detailed tile at the selected spacing.
+- **Slip Resilience** scores a site over a configurable delay window and shows sunlight, Earth visibility, and the first sampled failure.
+- **Stand on the Moon** renders a local LOLA mesh with synchronized SPICE Sun and Earth geometry.
+- **Mission Replay** compares three real landings with calculated visibility and date shifts. **Validation** compares model angles with JPL Horizons.
+- **Explorer** offers a guided story and a 14-day rover challenge. **Demo** runs the offline walkthrough. In Planner mode, Alt+Left and Alt+Right shift the date by one day.
+
+```mermaid
+flowchart LR
+  Browser[React dashboard] --> API[FastAPI]
+  API --> Engine[Visibility and feasibility engine]
+  Engine --> SPICE[JPL SPICE kernels]
+  Engine --> Terrain[LOLA terrain]
+  API --> Cache[Compressed feasibility tiles]
+  API --> Assistant[Deterministic planning tools]
+```
+
+See [the feature guide](docs/SIGNATURE_FEATURES.md), [three-minute demo](DEMO.md) and [pitch outline](docs/PITCH.md).
+
+## Data and AI use
+
+The app computes every result from JPL ephemerides and LOLA terrain where covered. Its offline assistant understands common delay and site-search requests. Optional Anthropic wording requires both `ANTHROPIC_API_KEY` and `LUNASITE_ANTHROPIC_MODEL` in the server environment. The user opts in before the question and computed results are sent. Numeric cards always come from the local engine. Provider prose containing numbers or unsupported field references is discarded.
+
 ## Start on Windows
 
 From the repository root in PowerShell, use Python 3.14 and Node 24.
@@ -18,7 +46,7 @@ npm.cmd --prefix frontend run build
 
 Open [the local planner](http://127.0.0.1:8000). The default Malapert Massif study point uses 2028-08-05 00:00 UTC. The first data run downloads about 235 MB. Use the comparison panel to export JSON, CSV, a local-sky PNG, or a browser print report. The cache supports subsequent local runs without external scientific APIs.
 
-On a host with GNU Make, activate the virtual environment and run `make data`, `make test`, and `make dev`. For hot-reload development, run `python -m uvicorn backend.app.main:app --reload` and `npm --prefix frontend run dev` in separate terminals.
+On a host with GNU Make, activate the virtual environment and run `make setup` once to install dependencies, prepare the NASA data, and build the dashboard. Then run `make dev`. For hot-reload development, run `python -m uvicorn backend.app.main:app --reload` and `npm --prefix frontend run dev` in separate terminals.
 
 ## Share a portable Windows copy
 

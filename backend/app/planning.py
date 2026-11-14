@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from .geometry import distance_km
 from .scenarios import CATALOG, Scenario, run_scenario, utc
+from .resilience import ResilienceRequest, slip_proof
 
 STATUS_ORDER = {"PASS": 0, "MARGINAL": 1, "FAIL": 2, "INSUFFICIENT DATA": 3}
 
@@ -55,4 +56,14 @@ def launch_slip(request):
     def rank(row):
         return STATUS_ORDER[row["status"]], -row["score"], abs(row["offset_days"]), row["distance_km"]
 
-    return {"rows": rows, "date_options": sorted(date_options, key=rank)[:3], "site_options": sorted(site_options, key=rank)[:3]}
+    if 1900 <= (base.landing_utc - timedelta(days=30)).year and (base.landing_utc + timedelta(days=30)).year <= 2100:
+        scenarios = {name: scenario for name, _, scenario in sites}
+        for row in site_options:
+            row["slip_proof_percent"] = slip_proof(ResilienceRequest(scenario=scenarios[row["name"]]))["score"]
+
+    def site_rank(row):
+        score = row.get("slip_proof_percent")
+        return (-(score if score is not None else -1), *rank(row))
+
+    return {"rows": rows, "date_options": sorted(date_options, key=rank)[:3],
+            "site_options": sorted(site_options, key=site_rank)[:3]}

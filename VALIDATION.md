@@ -31,3 +31,9 @@ Maximum observed separation was 0.0000005° across these six checks. A printed z
 `python -m pytest backend/tests/test_horizons.py -q` recomputes all six checks locally against stored Horizons angles. The azimuth maximum and mean are 0.0000004688° and 0.0000001524°. The elevation maximum and mean are 0.0000002907° and 0.0000000845°. CI fails when either maximum exceeds 0.001° or when the kernels are missing. The tolerance leaves room for modest numerical and toolkit differences while detecting significant frame or geometry changes. The fixture uses the archived reference angles above. Use the live comparison script to query Horizons independently.
 
 The computed comparison is visible at `/validation`. See the [error plot](notebooks/horizons-errors.svg) and the [historical replay sources](docs/BACKTESTS.md).
+
+## Signature feature verification
+
+The real-data tests cover grid serialization and computation, boundary coordinates, Slip-Proof Score extremes, and invalid assistant output. Edge browser coverage includes the polar tile and pin action, WebGL and panorama fallback, the local-only walkthrough, the rover challenge and deterministic assistant queries. A single Playwright interaction on a warmed overview measured about 37 ms for a layer selection and DOM inspection. One cached local API request returned 113 overview cells in 17.1 ms. Uncached tile builds are asynchronous and can take tens of seconds. The 500 ms date-and-rules target has not been demonstrated for all configurations.
+
+The Anthropic adapter was exercised with mock responses for schema validation and wording fallback. Live credentialed operation is unverified. No external network calls are needed by the deterministic assistant or demo after local data setup.

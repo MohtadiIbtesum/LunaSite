@@ -18,6 +18,7 @@ interface Row {
   limiting_factor: string | null
   hours: Record<WindowKind, number | null>
   score: number | null
+  slip_proof_percent?: number | null
 }
 interface Slip {
   rows: Row[]
@@ -27,8 +28,8 @@ interface Slip {
 const statusClass = (status: string) => status.toLowerCase().replaceAll(' ', '-')
 const statusText: Record<Status, string> = { PASS: 'P', MARGINAL: 'M', FAIL: 'F', 'INSUFFICIENT DATA': '?' }
 
-export function Planning({ scenario, name, result, pinned }: {
-  scenario: Scenario; name: string; result?: Result; pinned?: { scenario: Scenario; name: string }
+export function Planning({ scenario, name, result, pinned, demoRecommendation }: {
+  scenario: Scenario; name: string; result?: Result; pinned?: { scenario: Scenario; name: string }; demoRecommendation?: boolean
 }) {
   const [robustness, setRobustness] = useState<Record<string, number | null>>({})
   const [saved, setSaved] = useState<Saved[]>([])
@@ -47,13 +48,17 @@ export function Planning({ scenario, name, result, pinned }: {
 
   useEffect(() => {
     const controller = new AbortController()
-    saved.forEach(entry => {
+    const requests = saved.flatMap(entry => {
       const key = JSON.stringify(entry.result.scenario)
-      if (key in robustness) return
-      getResilience(entry.result.scenario, 30, 24, 0.5, controller.signal)
-        .then(report => { if (!controller.signal.aborted) setRobustness(values => ({ ...values, [key]: report.score })) })
-        .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+      if (key in robustness) return []
+      return [getResilience(entry.result.scenario, 30, 24, 0.5, controller.signal)
+        .then(report => [key, report.score] as const)]
     })
+    if (requests.length) void Promise.all(requests)
+      .then(scores => {
+        if (!controller.signal.aborted) setRobustness(values => ({ ...values, ...Object.fromEntries(scores) }))
+      })
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
   }, [saved, robustness])
 
@@ -62,7 +67,14 @@ export function Planning({ scenario, name, result, pinned }: {
     const controller = new AbortController()
     setError('')
     evaluate(pinned.scenario, controller.signal)
-      .then(data => setSaved(current => [...current, { name: pinned.name, result: data }].slice(-4)))
+      .then(data => {
+        if (controller.signal.aborted) return
+        setSaved(current => {
+          const exists = current.some(item => item.name === pinned.name &&
+            JSON.stringify(item.result.scenario) === JSON.stringify(data.scenario))
+          return exists || current.length >= 4 ? current : [...current, { name: pinned.name, result: data }]
+        })
+      })
       .catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
   }, [pinned])
@@ -87,6 +99,22 @@ export function Planning({ scenario, name, result, pinned }: {
     } catch (failure) { setError((failure as Error).message) }
     finally { setBusy(false) }
   }
+
+  useEffect(() => {
+    if (!demoRecommendation) return
+    const controller = new AbortController()
+    const demoScenario = { ...scenario, latitude_deg: -85.9948, longitude_deg: -0.23578,
+      landing_utc: '2028-08-05T00:00:00Z', elevation_m: null, duration_hours: 24,
+      preset: 'lander', panel_height_m: 1.5, antenna_height_m: 2, step_minutes: 20 }
+    setBusy(true); setError(''); setCell(undefined); setSlip(undefined)
+    request<Slip>('/launch-slip', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({ scenario: demoScenario, days: 3, distance_km: 150 }),
+    }).then(report => { if (!controller.signal.aborted) setSlip(report) })
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+      .finally(() => { if (!controller.signal.aborted) setBusy(false) })
+    return () => { controller.abort(); setBusy(false) }
+  }, [demoRecommendation, scenario])
 
   function metric(item: Saved, kind: WindowKind) {
     return item.result.terrain_coverage === 'complete' ? item.result.metrics.terrain[kind].first_24h?.total_hours : null
@@ -136,6 +164,7 @@ export function Planning({ scenario, name, result, pinned }: {
       {busy && <p role="status">Calculating scenarios…</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {slip && <>
+        {demoRecommendation && <p className="fine">Demo search · Malapert Massif · 2028-08-05 UTC · ±3 days</p>}
         <p className="fine">P Pass · M Marginal · F Fail · ? Insufficient data. Select a cell for metrics.</p>
         <div className="table-scroll"><table className="heatmap">
           <thead><tr><th>Site / day shift</th>{slip.rows.filter(row => row.name === groups[0]).map(row => <th key={row.offset_days}>{row.offset_days > 0 ? '+' : ''}{row.offset_days}</th>)}</tr></thead>
@@ -147,7 +176,7 @@ export function Planning({ scenario, name, result, pinned }: {
         {cell && <p className="detail">{cell.name} · {dateLabel(cell.landing_utc)} UTC · {cell.status} · Sun {hours(cell.hours.sun)} · Earth {hours(cell.hours.earth)} · Golden {hours(cell.hours.golden)}{cell.limiting_factor && ' · ' + cell.limiting_factor}</p>}
         {[['Alternative dates', slip.date_options], ['Nearby alternatives on the same landing date', slip.site_options]].map(([title, options]) =>
           <div className="alternatives" key={title as string}><h3>{title as string}</h3>{(options as Row[]).length ? <ul>{(options as Row[]).map(row =>
-            <li key={row.name + row.landing_utc}><span>{row.name} · {dateLabel(row.landing_utc)} UTC · {row.distance_km.toFixed(1)} km</span><b>{row.status} · {row.score?.toFixed(1)}</b></li>)}</ul> : <p className="fine">No passing or marginal options with complete terrain coverage.</p>}</div>)}
+            <li key={row.name + row.landing_utc}><span>{row.name} · {dateLabel(row.landing_utc)} UTC · {row.distance_km.toFixed(1)} km</span><b>{row.status} · {row.slip_proof_percent == null ? row.score?.toFixed(1) : 'Slip-proof ' + scoreLabel(row.slip_proof_percent)}</b></li>)}</ul> : <p className="fine">No passing or marginal options with complete terrain coverage.</p>}</div>)}
       </>}
     </section>
   </div>

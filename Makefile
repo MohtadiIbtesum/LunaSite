@@ -1,6 +1,10 @@
 PYTHON ?= python
 
-.PHONY: dev build test data
+.PHONY: setup dev build test data
+setup:
+	$(PYTHON) -m pip install -r backend/requirements-dev.txt
+	npm --prefix frontend ci --no-audit --no-fund
+	$(MAKE) data build
 dev: build
 	$(PYTHON) -m uvicorn backend.app.server:app --host 127.0.0.1 --port 8000 --reload
 
