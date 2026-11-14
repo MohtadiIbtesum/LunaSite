@@ -9,6 +9,7 @@ import { Resilience, scoreLabel } from './Resilience'
 import type { ResilienceResult } from './Resilience'
 import { FeasibilityMap } from './FeasibilityMap'
 import { ReplayPage, ValidationBadge, ValidationPage } from './MissionPages'
+import { SurfaceView } from './SurfaceView'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
@@ -27,6 +28,7 @@ function App() {
   const [catalogError, setCatalogError] = useState('')
   const [busy, setBusy] = useState(true)
   const [index, setIndex] = useState(0)
+  const [surfaceOpen, setSurfaceOpen] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
 
@@ -143,6 +145,10 @@ function App() {
           {busy && <section className="panel placeholder" role="status">Calculating Sun, Earth, and terrain geometry…</section>}
           {error && <section className="panel placeholder error" role="alert">{error} <button onClick={() => apply({ ...scenario })}>Retry</button></section>}
           {result && <>
+            <details className="surface-entry" open={surfaceOpen} onToggle={event => setSurfaceOpen(event.currentTarget.open)}>
+              <summary>Stand on the Moon</summary>
+              {surfaceOpen && <SurfaceView result={result} index={index} onIndex={value => { setPlaying(false); setIndex(value) }} />}
+            </details>
             <Sky result={result} index={index} />
             <div className="panel playback">
               <button onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>

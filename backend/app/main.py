@@ -11,6 +11,7 @@ from .polar_grid import GridRequest, jobs
 from .resilience import ResilienceRequest, slip_proof
 from .replays import REPLAYS, replay_predictions
 from .validation import reference_comparison
+from .surface import SurfaceRequest, local_mesh
 
 app = FastAPI(title="LunaSite", version="0.1.0")
 
@@ -48,6 +49,16 @@ def slip(request: SlipRequest):
         return launch_slip(request)
     except EphemerisUnavailable as error:
         raise HTTPException(503, str(error)) from error
+
+
+@app.post("/api/surface-mesh")
+def surface_mesh(request: SurfaceRequest):
+    try:
+        return local_mesh(request)
+    except FileNotFoundError as error:
+        raise HTTPException(503, "The surface view requires the LOLA DEM.") from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @app.get("/api/backtests")

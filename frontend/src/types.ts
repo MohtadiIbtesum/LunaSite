@@ -38,6 +38,7 @@ export interface Direction {
   elevation_deg: number
   angular_radius_deg: number
   distance_km: number
+  phase_angle_deg?: number
   horizon_deg: number | null
   terrain_state: string | null
   geometric_state: string

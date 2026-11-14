@@ -169,3 +169,12 @@ td button { margin-left: 5px; }
 .mission-page { display: grid; gap: 14px; padding-bottom: 24px; }
 .mission-page > label { max-width: 350px; }
 footer { flex-wrap: wrap; align-items: center; }
+
+.surface-entry > summary { color: var(--earth); cursor: pointer; margin-block: 4px; }
+.surface-view { padding: 14px; }
+.surface-stage { height: clamp(240px, 40vw, 420px); touch-action: none; background: #010207; border-radius: 8px; margin: 9px 0; overflow: hidden; cursor: grab; }
+.surface-stage:active { cursor: grabbing; }
+.surface-stage p { padding: 15px; }
+.surface-actions { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+.surface-view label { margin-block: 8px; }
+.surface-view input { accent-color: var(--earth); }

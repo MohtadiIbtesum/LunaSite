@@ -1,4 +1,6 @@
 from datetime import timezone
+from functools import lru_cache
+from math import degrees
 from threading import RLock
 
 from .config import FRAME, KERNEL_NAMES, RAW
@@ -15,6 +17,12 @@ class EphemerisUnavailable(RuntimeError):
 
 def missing_kernels():
     return [name for name in KERNEL_NAMES if not (RAW / name).is_file()]
+
+
+@lru_cache(maxsize=8192)
+def earth_phase(et):
+    import spiceypy as spice
+    return degrees(spice.phaseq(et, "EARTH", "SUN", "MOON", "CN+S"))
 
 
 def positions(times, latitude_deg, longitude_deg, sun_height_m, earth_height_m):
@@ -47,6 +55,7 @@ def positions(times, latitude_deg, longitude_deg, sun_height_m, earth_height_m):
                         target, et, FRAME, "OBSERVER", "CN+S", observers[body], "MOON", FRAME
                     )
                     record[body] = horizontal(state[:3], axes, radius)
+                record["earth"]["phase_angle_deg"] = earth_phase(et)
                 records.append(record)
         except SpiceyError as error:
             if not _loaded:
