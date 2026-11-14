@@ -165,3 +165,7 @@ td button { margin-left: 5px; }
 .resilience-panel svg text { fill: #bbcde0; font: 10px "IBM Plex Mono", monospace; }
 .resilience-panel label { margin-block: 8px; }
 .resilience-panel input { accent-color: var(--earth); }
+
+.mission-page { display: grid; gap: 14px; padding-bottom: 24px; }
+.mission-page > label { max-width: 350px; }
+footer { flex-wrap: wrap; align-items: center; }

@@ -1,0 +1,9 @@
+# Mission Replay
+
+The replay separates published mission events from counterfactual illumination and Earth line of sight. Surface observations such as a radio contact or entry into standby have operational causes beyond this model. Missing published comparison values remain unverified.
+
+- **Apollo 17.** NASA NSSDCA landing epoch and LROC coordinates, NASA mission chronology and the Apollo Lunar Surface Journal thermal notes. The more precise coordinate pair is LRO-derived. NASA's historical records differ by one second on the landing epoch. Replay uses the NSSDCA value. [Landing time](https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo17info.html) · [Coordinates](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) · [Timeline](https://www.nasa.gov/missions/apollo/apollo-17-mission-details/) · [Illumination](https://history.nasa.gov/wp-content/uploads/static/history/alsj/WOTM/WOTM-ThermalEnvrnmnt.html)
+- **IM-1 Odysseus.** LROC documents the epoch and location. The operator confirms surface communications and standby on February 29. Local communications coverage and the exact terrain sunset remain unverified. Its position near the northern edge of the polar DEM leaves horizon gaps. [LROC](https://lroc.im-ldi.com/images/1360) · [Operator mission updates](https://www.intuitivemachines.com/im-1)
+- **Chandrayaan-3.** The JPL DSN report supplies the actual point, landing minute and observed Earth elevation above local terrain. ISRO supplies mission status. The polar raster does not reach the site, so the tool labels its computed line of sight as reference-sphere geometry. [JPL report](https://www.nasa.gov/wp-content/uploads/2026/02/42-240a.pdf) · [ISRO mission updates](https://www.isro.gov.in/Chandrayaan3.html)
+
+The first-day comparison table recomputes nominal, +5, +10 and +20 day landings. Predicted rise and set events are limited to the simulation window. Secured clocks and link telemetry are outside this comparison.

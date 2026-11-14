@@ -8,6 +8,7 @@ import { Planning } from './Planning'
 import { Resilience, scoreLabel } from './Resilience'
 import type { ResilienceResult } from './Resilience'
 import { FeasibilityMap } from './FeasibilityMap'
+import { ReplayPage, ValidationBadge, ValidationPage } from './MissionPages'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
@@ -164,9 +165,9 @@ function App() {
       </div>
       <Planning scenario={scenario} name={title} result={result} pinned={pinned} />
       <FieldGuide />
-      <footer><span>LunaSite · Lunar environmental planning</span><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
+      <footer><span>LunaSite · Lunar environmental planning</span><a href="/backtests">Mission Replay</a><ValidationBadge /><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(location.pathname === '/backtests' ? <ReplayPage /> : location.pathname === '/validation' ? <ValidationPage /> : <App />)

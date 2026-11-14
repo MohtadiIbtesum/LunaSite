@@ -1,0 +1,99 @@
+[
+  {
+    "id": "apollo-17",
+    "name": "Apollo 17 · Taurus–Littrow",
+    "latitude_deg": 20.1911,
+    "longitude_deg": 30.7723,
+    "elevation_m": null,
+    "landing_utc": "1972-12-11T19:54:57Z",
+    "sources": [
+      [
+        "Landing time",
+        "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo17info.html"
+      ],
+      [
+        "LRO-derived coordinates",
+        "https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html"
+      ]
+    ],
+    "events": [
+      {
+        "utc": "1972-12-11T19:54:57Z",
+        "label": "Challenger touches down",
+        "source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo17info.html"
+      },
+      {
+        "utc": "1972-12-14T22:54:37Z",
+        "label": "Challenger lifts off after three surface excursions",
+        "source": "https://www.nasa.gov/missions/apollo/apollo-17-mission-details/"
+      }
+    ],
+    "observation": "NASA describes a low eastern Sun at Apollo landings. Continuous site illumination and first Earthset are unverified.",
+    "observationSource": "https://history.nasa.gov/wp-content/uploads/static/history/alsj/WOTM/WOTM-ThermalEnvrnmnt.html"
+  },
+  {
+    "id": "im-1",
+    "name": "IM-1 Odysseus · Malapert A",
+    "latitude_deg": -80.13,
+    "longitude_deg": 1.44,
+    "elevation_m": 2579,
+    "landing_utc": "2024-02-22T23:23:53Z",
+    "sources": [
+      [
+        "LROC touchdown time and coordinates",
+        "https://lroc.im-ldi.com/images/1360"
+      ]
+    ],
+    "events": [
+      {
+        "utc": "2024-02-22T23:23:53Z",
+        "label": "Odysseus touches down",
+        "source": "https://lroc.im-ldi.com/images/1360"
+      },
+      {
+        "utc": "2024-02-27T14:45:00Z",
+        "label": "Mission update reports continued communication and data transfer",
+        "source": "https://www.intuitivemachines.com/im-1"
+      },
+      {
+        "utc": "2024-02-29",
+        "label": "Entered standby during the onset of lunar night",
+        "source": "https://investors.intuitivemachines.com/news-releases/news-release-details/intuitive-machines-historic-im-1-mission-success-american"
+      }
+    ],
+    "observation": "The operator reports communications and a lunar-night standby. The end of operations cannot be assigned to a computed Earthset or terrain shadow.",
+    "observationSource": "https://www.intuitivemachines.com/im-1"
+  },
+  {
+    "id": "chandrayaan-3",
+    "name": "Chandrayaan-3 · Shiv Shakti Point",
+    "latitude_deg": -69.373,
+    "longitude_deg": 32.319,
+    "elevation_m": 529.2,
+    "landing_utc": "2023-08-23T12:33:00Z",
+    "sources": [
+      [
+        "JPL landing epoch and coordinates",
+        "https://www.nasa.gov/wp-content/uploads/2026/02/42-240a.pdf"
+      ],
+      [
+        "ISRO mission overview",
+        "https://www.isro.gov.in/Chandrayaan3.html"
+      ]
+    ],
+    "events": [
+      {
+        "utc": "2023-08-23T12:33:00Z",
+        "label": "Vikram touches down (minute precision)",
+        "source": "https://www.nasa.gov/wp-content/uploads/2026/02/42-240a.pdf"
+      },
+      {
+        "utc": "2023-09-04",
+        "label": "Lander enters sleep mode according to ISRO’s mission log",
+        "source": "https://www.isro.gov.in/Chandrayaan3.html"
+      }
+    ],
+    "observation": "JPL reports Earth approximately 11° above local terrain at landing. LunaSite uses the geometric horizon here because its LOLA product begins at 80°S. The two angles use different references.",
+    "observationSource": "https://www.nasa.gov/wp-content/uploads/2026/02/42-240a.pdf"
+  }
+]

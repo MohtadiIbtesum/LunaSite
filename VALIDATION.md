@@ -25,3 +25,9 @@ Maximum observed separation was 0.0000005° across these six checks. A printed z
 - Malapert Massif on 2028-08-05 at 00:00 UTC produced 24.0 h sunlight, 24.0 h Earth-center visibility and 24.0 Golden Hours in its first day. The verdict was marginal because of the critical minimum Sun elevation. A 14-day slip produced 0.0 h for all three and failed the rules.
 - One in-process timing run on Windows measured 1.31 s for the first Malapert scenario, 0.45 ms for a cached repeat, 10.35 ms for a new date reusing the terrain masks, and 14.78 s for the 290-scenario launch-slip batch. Browser timing targets remain unmeasured.
 - Docker runtime and GitHub Actions execution remain unverified on this host.
+
+## Automated regression gate
+
+`python -m pytest backend/tests/test_horizons.py -q` recomputes all six checks locally against stored Horizons angles. The azimuth maximum and mean are 0.0000004688° and 0.0000001524°. The elevation maximum and mean are 0.0000002907° and 0.0000000845°. CI fails when either maximum exceeds 0.001° or when the kernels are missing. The tolerance leaves room for modest numerical and toolkit differences while detecting significant frame or geometry changes. The fixture uses the archived reference angles above. Use the live comparison script to query Horizons independently.
+
+The computed comparison is visible at `/validation`. See the [error plot](notebooks/horizons-errors.svg) and the [historical replay sources](docs/BACKTESTS.md).

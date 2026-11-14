@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="365" viewBox="0 0 820 365">
+<rect width="820" height="365" fill="#0d1723"/>
+<g font-family="system-ui" fill="#ecf3fb">
+<text x="24" y="32" font-size="20">Absolute errors against JPL Horizons</text>
+<text x="24" y="74" font-size="13">Apollo 11 · sun</text>
+<rect x="200" y="58" width="4.76" height="9" fill="#65d9e9"/>
+<text x="212.76" y="66" font-size="9">0.00000001°</text>
+<rect x="200" y="71" width="49.42" height="9" fill="#f4be57"/>
+<text x="257.42" y="79" font-size="9">0.00000005°</text>
+<text x="24" y="116" font-size="13">Apollo 11 · earth</text>
+<rect x="200" y="100" width="106.15" height="9" fill="#65d9e9"/>
+<text x="314.15" y="108" font-size="9">0.00000011°</text>
+<rect x="200" y="113" width="272.87" height="9" fill="#f4be57"/>
+<text x="480.87" y="121" font-size="9">0.00000029°</text>
+<text x="24" y="158" font-size="13">de Gerlache · sun</text>
+<rect x="200" y="142" width="6.47" height="9" fill="#65d9e9"/>
+<text x="214.47" y="150" font-size="9">0.00000001°</text>
+<rect x="200" y="155" width="15.45" height="9" fill="#f4be57"/>
+<text x="223.45" y="163" font-size="9">0.00000002°</text>
+<text x="24" y="200" font-size="13">de Gerlache · earth</text>
+<rect x="200" y="184" width="268.98" height="9" fill="#65d9e9"/>
+<text x="476.98" y="192" font-size="9">0.00000029°</text>
+<rect x="200" y="197" width="89.69" height="9" fill="#f4be57"/>
+<text x="297.69" y="205" font-size="9">0.00000010°</text>
+<text x="24" y="242" font-size="13">Shackleton · sun</text>
+<rect x="200" y="226" width="31.80" height="9" fill="#65d9e9"/>
+<text x="239.80" y="234" font-size="9">0.00000003°</text>
+<rect x="200" y="239" width="14.99" height="9" fill="#f4be57"/>
+<text x="222.99" y="247" font-size="9">0.00000002°</text>
+<text x="24" y="284" font-size="13">Shackleton · earth</text>
+<rect x="200" y="268" width="440.00" height="9" fill="#65d9e9"/>
+<text x="648.00" y="276" font-size="9">0.00000047°</text>
+<rect x="200" y="281" width="33.39" height="9" fill="#f4be57"/>
+<text x="241.39" y="289" font-size="9">0.00000004°</text>
+<text x="24" y="335" fill="#65d9e9">Azimuth</text>
+<text x="120" y="335" fill="#f4be57">Elevation</text>
+</g></svg>

@@ -9,6 +9,8 @@ from .terrain import DEM
 from .planning import SlipRequest, launch_slip
 from .polar_grid import GridRequest, jobs
 from .resilience import ResilienceRequest, slip_proof
+from .replays import REPLAYS, replay_predictions
+from .validation import reference_comparison
 
 app = FastAPI(title="LunaSite", version="0.1.0")
 
@@ -44,6 +46,30 @@ def timeseries(request: Scenario):
 def slip(request: SlipRequest):
     try:
         return launch_slip(request)
+    except EphemerisUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@app.get("/api/backtests")
+def backtests():
+    return REPLAYS
+
+
+@app.get("/api/backtests/{mission_id}")
+def replay(mission_id: str):
+    mission = next((item for item in REPLAYS if item["id"] == mission_id), None)
+    if mission is None:
+        raise HTTPException(404, "Mission replay not found.")
+    try:
+        return replay_predictions(mission)
+    except EphemerisUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@app.get("/api/validation")
+def validation():
+    try:
+        return reference_comparison()
     except EphemerisUnavailable as error:
         raise HTTPException(503, str(error)) from error
 
@@ -89,4 +115,8 @@ def south_pole_map():
 def mount_frontend():
     dist = ROOT / "frontend/dist"
     if (dist / "index.html").is_file():
+        def page():
+            return FileResponse(dist / "index.html")
+        app.add_api_route("/backtests", page, include_in_schema=False)
+        app.add_api_route("/validation", page, include_in_schema=False)
         app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
