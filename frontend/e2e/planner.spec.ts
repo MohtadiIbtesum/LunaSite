@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test'
+
+test('plans, shifts, compares, analyzes and exports a real landing scenario', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Landing planner' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Local sky' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Hillshade derived/ })).toBeVisible()
+  await expect(page.getByText('Selected horizon: complete')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mission verdict' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Duplicate and shift' }).click()
+  await expect(page.getByText('2028-08-19 00:00', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '+1d', exact: true }).click()
+  await expect(page.getByLabel('Landing time · UTC')).toHaveValue('2028-08-06T00:00')
+  await expect(page.getByRole('heading', { name: 'Local sky' })).toBeVisible()
+  const dates = page.getByLabel('Days either side')
+  await dates.fill('1')
+  await page.getByRole('button', { name: 'Calculate launch slip' }).click()
+  await page.getByRole('button', { name: /Selected coordinates, shift 0 days/ }).click()
+  await expect(page.getByText(/Sun .* Earth .* Golden/)).toBeVisible()
+  const exportEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export JSON' }).click()
+  expect((await exportEvent).suggestedFilename()).toBe('lunasite-scenario.json')
+
+  await page.getByLabel('Search site catalog').fill('Apollo 11')
+  await expect(page.getByText('Selected horizon: unavailable')).toBeVisible()
+  await expect(page.getByText('INSUFFICIENT DATA', { exact: true }).first()).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+  expect(overflow).toBe(false)
+})

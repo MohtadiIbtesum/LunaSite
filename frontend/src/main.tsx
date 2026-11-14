@@ -5,13 +5,14 @@ import { PolarMap, Sky, Timeline } from './Charts'
 import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
 import type { DatasetStatus, Result, Scenario, Site } from './types'
 import { Planning } from './Planning'
+import { readScenario } from './exports'
 import './style.css'
 
 function App() {
   const [sites, setSites] = useState<Site[]>([])
   const [dataset, setDataset] = useState<DatasetStatus>()
-  const [selected, setSelected] = useState(defaultSite)
-  const [scenario, setScenario] = useState<Scenario>(initial)
+  const [selected, setSelected] = useState(() => readScenario(location.search) === initial ? defaultSite : 'custom')
+  const [scenario, setScenario] = useState<Scenario>(() => readScenario(location.search))
   const [result, setResult] = useState<Result>()
   const [error, setError] = useState('')
   const [catalogError, setCatalogError] = useState('')
@@ -51,7 +52,7 @@ function App() {
     apply(atSite(scenario, site))
   }
   const site = sites.find(item => item.id === selected)
-  const title = site?.name ?? (selected === defaultSite ? 'de Gerlache' : 'Custom location')
+  const title = site?.name ?? (selected === defaultSite ? 'Malapert Massif' : 'Custom location')
   const basis = result?.terrain_coverage === 'unavailable' ? 'geometric' : 'terrain'
   const summary = result?.metrics[basis]
 
@@ -68,7 +69,7 @@ function App() {
         <aside className="side">
           <section className="panel controls">
             <div className="section-title"><h2>Landing scenario</h2></div>
-            <label>Search site catalog<input type="search" list="site-catalog" key={selected} defaultValue={site ? (site.mission ?? site.name) : ''} placeholder="Select or type name" onChange={event => {
+            <label>Search site catalog<input type="search" list="site-catalog" key={selected + (site?.id ?? '')} defaultValue={site ? (site.mission ?? site.name) : ''} placeholder="Select or type name" onChange={event => {
               const match = sites.find(item => (item.mission ?? item.name) === event.target.value)
               if (match) selectSite(match)
             }} /><datalist id="site-catalog">{sites.map(item => <option value={item.mission ?? item.name} key={item.id}>{item.name}</option>)}</datalist></label>
@@ -78,7 +79,7 @@ function App() {
               <label>Longitude °E<input type="number" min="-180" max="180" step="any" key={'lon-' + scenario.longitude_deg} defaultValue={scenario.longitude_deg}
                 onBlur={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value) && value >= -180 && value <= 180 && value !== scenario.longitude_deg) { setSelected('custom'); apply({ ...scenario, longitude_deg: value, elevation_m: null }) } }} /></label>
             </div>
-            {site && <a href={site.source_url} target="_blank" rel="noreferrer" className="fine">{site.status === 'feature_center' ? 'Approximate feature center' : 'Verified landing coordinates'} ↗</a>}
+            {site && <a href={site.source_url} target="_blank" rel="noreferrer" className="fine">{site.status === 'feature_center' ? 'Approximate feature center' : site.status === 'candidate' ? 'Approximate candidate study point' : 'Verified landing coordinates'} ↗</a>}
             <label>Landing time · UTC<input type="datetime-local" value={dateLabel(scenario.landing_utc).replace(' ', 'T')} onChange={event => {
               if (event.target.value) apply({ ...scenario, landing_utc: new Date(event.target.value + 'Z').toISOString() })
             }} /></label>

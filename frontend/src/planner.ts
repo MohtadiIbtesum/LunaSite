@@ -1,9 +1,9 @@
 import type { Scenario, Site } from './types'
 
-export const defaultSite = 'de-gerlache'
+export const defaultSite = 'malapert'
 export const initial: Scenario = {
-  latitude_deg: -88.48, longitude_deg: -88.34, elevation_m: null,
-  landing_utc: '2028-05-01T00:00:00Z', panel_height_m: 1.5, antenna_height_m: 2,
+  latitude_deg: -85.9948, longitude_deg: -0.23578, elevation_m: null,
+  landing_utc: '2028-08-05T00:00:00Z', panel_height_m: 1.5, antenna_height_m: 2,
   duration_hours: 24, step_minutes: 20, preset: 'lander', panel_mode: 'horizontal',
   custom_rules: { continuous_sun_hours: 8, dte_hours: 6, critical_sun_deg: 5, critical_hours: 2, marginal_fraction: 0.1 },
 }

@@ -116,3 +116,5 @@ td button { margin-left: 5px; }
 .heatmap button.insufficient-data { color: #d7c5ff; background: #2a2340; }
 .planning .fine, .detail, .alternatives { margin-top: 10px; }
 .alternatives h3 { font-size: 13px; font-weight: 650; }
+
+.export-controls { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { evaluate, request } from './api'
+import { download, scenarioCsv, shareUrl } from './exports'
 import { dateLabel, hours, shift } from './planner'
 import type { Result, Scenario, Status, WindowKind } from './types'
 
@@ -25,13 +26,6 @@ interface Slip {
 const statusClass = (status: string) => status.toLowerCase().replaceAll(' ', '-')
 const statusText: Record<Status, string> = { PASS: 'P', MARGINAL: 'M', FAIL: 'F', 'INSUFFICIENT DATA': '?' }
 
-function saveJson(result: Result) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' }))
-  const anchor = Object.assign(document.createElement('a'), { href: url, download: 'lunasite-scenario.json' })
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export function Planning({ scenario, name, result }: { scenario: Scenario; name: string; result?: Result }) {
   const [saved, setSaved] = useState<Saved[]>([])
   const [days, setDays] = useState(14)
@@ -41,6 +35,7 @@ export function Planning({ scenario, name, result }: { scenario: Scenario; name:
   const [cell, setCell] = useState<Row>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [link, setLink] = useState('')
   const groups = [...new Set(slip?.rows.map(row => row.name))]
   const active = saved.length > 0 ? saved : result ? [{ name, result }] : []
 
@@ -72,7 +67,12 @@ export function Planning({ scenario, name, result }: { scenario: Scenario; name:
   return <div className="planning">
     <section className="panel verdict">
       <div className="section-title"><div><h2>Scenario comparison</h2><p>Save up to four site and date combinations.</p></div>
-        <button disabled={!result} onClick={() => result && saveJson(result)}>Export JSON</button></div>
+        <div className="export-controls">
+          <button disabled={!result} onClick={() => result && download('lunasite-scenario.json', JSON.stringify(result, null, 2), 'application/json')}>Export JSON</button>
+          <button disabled={!result} onClick={() => result && download('lunasite-scenario.csv', scenarioCsv(result), 'text/csv')}>Export CSV</button>
+          <button disabled={!result} onClick={() => setLink(result ? shareUrl(result) : '')}>Share scenario</button>
+        </div></div>
+      {link && <label>Shareable URL<input readOnly value={link} onFocus={event => event.target.select()} /></label>}
       <div className="planning-controls">
         <button disabled={!result || saved.length >= 4 || busy} onClick={() => { if (result) setSaved([...saved, { name, result }]) }}>Add current scenario</button>
         <label>Offset days<input aria-label="Duplicate offset days" type="number" min="-365" max="365" value={days} onChange={event => setDays(Number(event.target.value))} /></label>
