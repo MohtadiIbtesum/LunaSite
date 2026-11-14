@@ -154,5 +154,101 @@
     "status": "landed",
     "source_url": "https://lroc.im-ldi.com/data/support/downloads/2016_LROC_Coordinates_of_Human_Features.pdf",
     "coordinate_confidence": "verified"
+  },
+  {
+    "id": "connecting-ridge",
+    "name": "Connecting Ridge",
+    "latitude_deg": -89.4632,
+    "longitude_deg": -137.49,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "shackleton-rim",
+    "name": "Shackleton Rim",
+    "latitude_deg": -89.7668,
+    "longitude_deg": -171.87,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "de-gerlache-rim",
+    "name": "de Gerlache Rim",
+    "latitude_deg": -88.6834,
+    "longitude_deg": -67.9321,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "leibnitz-beta",
+    "name": "Leibnitz Beta Plateau",
+    "latitude_deg": -85.4266,
+    "longitude_deg": 31.74276,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "malapert",
+    "name": "Malapert Massif",
+    "latitude_deg": -85.9948,
+    "longitude_deg": -0.23578,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "de-gerlache-kocher",
+    "name": "de Gerlache–Kocher Massif",
+    "latitude_deg": -85.8296,
+    "longitude_deg": -116.322,
+    "elevation_m": null,
+    "agency": "NASA",
+    "mission": null,
+    "status": "candidate",
+    "source_url": "https://ntrs.nasa.gov/api/citations/20230007818/downloads/ACD-50044%20Lunar%20Surface%20Data%20Book%20Rev%20A.pdf",
+    "coordinate_confidence": "approximate"
+  },
+  {
+    "id": "im-1",
+    "name": "Malapert A vicinity",
+    "latitude_deg": -80.13,
+    "longitude_deg": 1.44,
+    "elevation_m": 2579,
+    "agency": "Intuitive Machines",
+    "mission": "IM-1 Odysseus",
+    "status": "landed",
+    "source_url": "https://lroc.im-ldi.com/images/1360",
+    "coordinate_confidence": "verified"
+  },
+  {
+    "id": "blue-ghost",
+    "name": "Mare Crisium",
+    "latitude_deg": 18.5623,
+    "longitude_deg": 61.8103,
+    "elevation_m": -3650,
+    "agency": "Firefly Aerospace",
+    "mission": "Blue Ghost",
+    "status": "landed",
+    "source_url": "https://lroc.im-ldi.com/images/1407",
+    "coordinate_confidence": "verified"
   }
 ]

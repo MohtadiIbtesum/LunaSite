@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from backend.app.config import DEM_NAME, RAW
+from scripts.range_download import fetch_ranges
 
 NAIF = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels"
 DATASETS = {
@@ -48,10 +49,20 @@ def cache_dataset(name, prior):
         try:
             with tempfile.NamedTemporaryFile(dir=RAW, suffix=".part", delete=False) as stream:
                 temporary = Path(stream.name)
-                request = Request(url, headers={"User-Agent": "LunaSite/0.1 scientific data pipeline"})
-                with urlopen(request, timeout=45) as response:
-                    length = response.headers.get("Content-Length")
-                    shutil.copyfileobj(response, stream, length=1024 * 1024)
+                agent = "LunaSite/0.1 scientific data pipeline"
+                length = None
+                if name == DEM_NAME:
+                    head = Request(url, method="HEAD", headers={"User-Agent": agent})
+                    with urlopen(head, timeout=20) as response:
+                        if response.headers.get("Accept-Ranges") == "bytes":
+                            length = response.headers.get("Content-Length")
+                if length:
+                    fetch_ranges(url, stream, int(length), agent)
+                else:
+                    request = Request(url, headers={"User-Agent": agent})
+                    with urlopen(request, timeout=45) as response:
+                        length = response.headers.get("Content-Length")
+                        shutil.copyfileobj(response, stream, length=1024 * 1024)
             record = describe(temporary, url, magic, minimum_bytes, int(length) if length else None)
             os.replace(temporary, target)
             return record
