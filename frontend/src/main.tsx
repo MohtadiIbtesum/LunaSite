@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { evaluate, request } from './api'
 import { PolarMap, Sky, Timeline } from './Charts'
@@ -9,12 +9,16 @@ import { Resilience, scoreLabel } from './Resilience'
 import type { ResilienceResult } from './Resilience'
 import { FeasibilityMap } from './FeasibilityMap'
 import { ReplayPage, ValidationBadge, ValidationPage } from './MissionPages'
+import { demoStops, Tour } from './Tour'
 import { SurfaceView } from './SurfaceView'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
 
 function App() {
+  const [demo, setDemo] = useState(false)
+  const [demoReplay, setDemoReplay] = useState(false)
+  const [mapVersion, setMapVersion] = useState(0)
   const [mappedName, setMappedName] = useState('')
   const [pinned, setPinned] = useState<{ scenario: Scenario; name: string }>()
   const [mapOpen, setMapOpen] = useState(false)
@@ -55,9 +59,20 @@ function App() {
     return () => window.clearInterval(timer)
   }, [playing, result, speed])
 
-  function apply(next: Scenario) {
+  const apply = useCallback((next: Scenario) => {
     setBusy(true); setError(''); setResilience(undefined); setResult(undefined); setIndex(0); setPlaying(false); setScenario(next)
-  }
+  }, [])
+  const demoStop = useCallback((stop: number) => {
+    const nominal = { ...initial, landing_utc: '2028-07-21T00:00:00.000Z' }
+    const ridge = { ...nominal, latitude_deg: -89.4632, longitude_deg: -137.49, duration_hours: 72 }
+    if (stop === 0) { setMapOpen(true); setMapVersion(value => value + 1); setSelected(defaultSite); apply(nominal); setDemoReplay(false) }
+    if (stop === 1) setPinned({ scenario: { ...nominal, latitude_deg: -88.6834, longitude_deg: -67.9321 }, name: 'de Gerlache Rim' })
+    if (stop === 2) {
+      setSelected('connecting-ridge'); apply(ridge); setSurfaceOpen(true)
+      setPinned({ scenario: ridge, name: 'Connecting Ridge' })
+    }
+    if (stop === 4) setDemoReplay(true)
+  }, [apply])
   function selectSite(site: Site) {
     setSelected(site.id)
     apply(atSite(scenario, site))
@@ -68,8 +83,9 @@ function App() {
   const summary = result?.metrics[basis]
 
   return <>
-    <header className="topbar"><div className="brand"><span className="moon-mark" aria-hidden="true">◑</span><b>LunaSite</b></div>
+    <header className="topbar"><div className="brand"><img className="moon-mark" src="/lunasite.svg" alt="" /><b>LunaSite</b></div>
       <span className="header-label">LUNAR MISSION PLANNING</span>
+      <button className="demo-launch" onClick={() => { setDemoReplay(false); setDemo(true) }}>Demo</button>
       <span className="data-status"><i className={dataset && dataset.missing_kernels.length === 0 ? 'ready' : ''} />JPL DE440 · LOLA</span>
     </header>
     <main className="workspace">
@@ -78,7 +94,7 @@ function App() {
       {catalogError && <p className="error" role="alert">{catalogError}</p>}
       <details className="map-entry" open={mapOpen} onToggle={event => setMapOpen(event.currentTarget.open)}>
         <summary>Explore the feasibility map</summary>
-        {mapOpen && <FeasibilityMap base={scenario} hillshade={!!dataset?.hillshade_available}
+        {mapOpen && <FeasibilityMap key={mapVersion} base={scenario} hillshade={!!dataset?.hillshade_available}
           onInspect={(next, name) => {
             setSelected('map'); setMappedName(name); apply(next)
             document.getElementById('site-detail')?.scrollIntoView({ block: 'start' })
@@ -145,7 +161,7 @@ function App() {
           {busy && <section className="panel placeholder" role="status">Calculating Sun, Earth, and terrain geometry…</section>}
           {error && <section className="panel placeholder error" role="alert">{error} <button onClick={() => apply({ ...scenario })}>Retry</button></section>}
           {result && <>
-            <details className="surface-entry" open={surfaceOpen} onToggle={event => setSurfaceOpen(event.currentTarget.open)}>
+            <details id="surface-viewport" className="surface-entry" open={surfaceOpen} onToggle={event => setSurfaceOpen(event.currentTarget.open)}>
               <summary>Stand on the Moon</summary>
               {surfaceOpen && <SurfaceView result={result} index={index} onIndex={value => { setPlaying(false); setIndex(value) }} />}
             </details>
@@ -171,6 +187,8 @@ function App() {
       </div>
       <Planning scenario={scenario} name={title} result={result} pinned={pinned} />
       <FieldGuide />
+      {demoReplay && <section id="demo-replay" className="panel verdict"><div className="section-title"><h2>Mission Replay</h2><ValidationBadge /></div><iframe title="Apollo 17 mission replay" src="/backtests?mission=apollo-17" /></section>}
+      {demo && <Tour stops={demoStops} timed onStop={demoStop} onClose={() => { setDemo(false); setDemoReplay(false) }} />}
       <footer><span>LunaSite · Lunar environmental planning</span><a href="/backtests">Mission Replay</a><ValidationBadge /><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>
   </>

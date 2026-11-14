@@ -8,7 +8,7 @@ The existing planner supplies topocentric SPICE positions, LOLA horizon masking,
 | B | Slip-Proof scoring, survival curve, map layer and ranking | Implemented for site, comparison and map |
 | D | Mission Replay and reproducible Horizons validation | Implemented for three missions and six Horizons checks |
 | C | First-person terrain scene | Implemented with LOLA mesh, SPICE phase and 2D fallback |
-| Demo | Narrated offline walkthrough with pause, skip and loop | Pending |
+| Demo | Captioned offline walkthrough with pause, skip and loop | Implemented |
 | F | Planner and Explorer modes, guided story and rover challenge | Pending |
 | E | Deterministic planning assistant and optional Anthropic language layer | Pending |
 

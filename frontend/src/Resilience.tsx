@@ -68,7 +68,7 @@ export function Resilience({ scenario, onReport }: { scenario: Scenario; onRepor
   const first = report?.first_failure
 
   return <section className="panel verdict resilience-panel">
-    <div className="section-title"><div><h2>Slip Resilience</h2><p>How often the same site satisfies these mission rules after a schedule change.</p></div>
+    <div className="section-title"><div><h2 id="resilience-title">Slip Resilience</h2><p>How often the same site satisfies these mission rules after a schedule change.</p></div>
       <span className="tag">Slip-proof: {scoreLabel(report?.score)}</span></div>
     <div className="planning-controls">
       <label>Window either side<select value={days} onChange={event => setDays(Number(event.target.value))}>{[7, 14, 21, 30].map(value => <option key={value} value={value}>{value} days</option>)}</select></label>

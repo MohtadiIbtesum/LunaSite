@@ -52,8 +52,8 @@ function view(grid: Grid) {
     : [-extent, extent, extent * 2]
 }
 
-export function FeasibilityMap({ base, hillshade, onInspect, onPin }: {
-  base: Scenario; hillshade: boolean
+export function FeasibilityMap({ base, hillshade, onInspect, onPin, focusLayer }: {
+  base: Scenario; hillshade: boolean; focusLayer?: string
   onInspect: (scenario: Scenario, name: string) => void
   onPin: (scenario: Scenario, name: string) => void
 }) {
@@ -62,7 +62,8 @@ export function FeasibilityMap({ base, hillshade, onInspect, onPin }: {
   const [range, setRange] = useState(30)
   const [spacing, setSpacing] = useState(1)
   const [tile, setTile] = useState<Tile | null>(null)
-  const [layer, setLayer] = useState<string>('status')
+  const [layer, setLayer] = useState<string>(focusLayer ?? 'status')
+  useEffect(() => { if (focusLayer) setLayer(focusLayer) }, [focusLayer])
   const [period, setPeriod] = useState(24)
   const [contours, setContours] = useState(false)
   const [playing, setPlaying] = useState(false)
