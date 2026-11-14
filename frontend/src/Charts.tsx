@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
-import { dateLabel, degrees, project, unproject } from './planner'
+import { dateLabel, degrees, hours, project, unproject } from './planner'
 import type { Body, Coverage, Result, Scenario, Site } from './types'
 
 export function PolarMap({ sites, scenario, hillshade, coverage, onSite, onCoordinates }: {
@@ -131,12 +131,15 @@ export function Timeline({ result, index, onIndex }: { result: Result; index: nu
     y: 50 - sample.sun.elevation_deg * 50 / 90,
   }))
   const futureSet = (body: Body) => intervals[body]?.find(window => window.start_seconds <= elapsed && window.end_seconds > elapsed && window.end_seconds < total)
+  const futureRise = (body: Body) => intervals[body]?.find(window => window.start_seconds > elapsed)
+  const metrics = result.environment[basis]
   return <section className="panel timeline-panel">
     <div className="section-title"><div><h2>Visibility timeline</h2><p>{basis === 'terrain' ? 'Terrain horizon' : 'Reference sphere'} · {result.scenario.step_minutes}-minute samples</p></div>
       <time className="tag" dateTime={current.utc}>{dateLabel(current.utc)} UTC</time></div>
     <div className="tracks" onClick={event => {
       const bounds = event.currentTarget.getBoundingClientRect()
-      selectAt((event.clientX - bounds.left) / bounds.width)
+      const rail = event.currentTarget.querySelector('.track-rail')?.getBoundingClientRect() ?? bounds
+      selectAt(Math.min(1, Math.max(0, (event.clientX - rail.left) / rail.width)))
     }}>
       {(['sun', 'earth', 'golden'] as const).map(kind => <div className="track" key={kind}>
         <span>{kind === 'sun' ? 'Sunlight' : kind === 'earth' ? 'Direct to Earth' : 'Golden Hours'}</span>
@@ -157,7 +160,12 @@ export function Timeline({ result, index, onIndex }: { result: Result; index: nu
     </div>
     <div className="set-times">{(['sun', 'earth'] as const).map(body => {
       const event = futureSet(body)
-      return <span key={body}>{body === 'sun' ? 'Sunset' : 'Earthset'} <b>{event ? dateLabel(event.end_utc) + ' UTC' : '—'}</b></span>
+      const rise = futureRise(body)
+      const label = body === 'sun' ? 'Sun' : 'Earth'
+      return <span key={body}>{event ? label + 'set' : label + 'rise'} <b>{event
+        ? dateLabel(event.end_utc) + ' UTC · ' + hours((event.end_seconds - elapsed) / 3600) + ' remaining'
+        : rise ? dateLabel(rise.start_utc) + ' UTC' : '—'}</b></span>
     })}</div>
+    <p className="fine"><b>Window extrema</b> · Sun max {degrees(metrics.sun.maximum_elevation_deg)} at {dateLabel(metrics.sun.maximum_elevation_utc)} UTC · Earth {degrees(metrics.earth.minimum_elevation_deg)} to {degrees(metrics.earth.maximum_elevation_deg)} · Shadow {hours(metrics.sun.shadow_hours)}</p>
   </section>
 }

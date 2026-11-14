@@ -9,7 +9,8 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from .config import DEM_NAME, FRAME, KERNEL_NAMES, ROOT
 from .ephemeris import positions
 from .feasibility import PRESETS, Rules, evaluate
-from .metrics import disk_state, intersection, panel_incidence, summarize, windows
+from .diagnostics import environmental_metrics, event_windows
+from .metrics import disk_state, panel_incidence, summarize
 from .terrain import horizons, interpolate_horizon, sphere_horizon
 
 MODEL = "lunasite-0.1"
@@ -104,12 +105,11 @@ def _run(serialized, dem_fingerprint):
         )
         samples.append(sample)
 
-    terrain_intervals = {body: windows(seconds, series) for body, series in margins.items()}
-    geo_intervals = {body: windows(seconds, series) for body, series in geometric.items()}
+    terrain_intervals = event_windows(seconds, margins)
+    geo_intervals = event_windows(seconds, geometric)
     metrics = {}
     rendered = {}
     for name, interval_set in (("terrain", terrain_intervals), ("geometric", geo_intervals)):
-        interval_set["golden"] = intersection(interval_set["sun"], interval_set["earth"])
         metrics[name] = {body: {"window": summarize(intervals), "first_24h": summarize(intervals, 86400)}
                          for body, intervals in interval_set.items()}
         rendered[name] = {body: None if intervals is None else [
@@ -132,5 +132,6 @@ def _run(serialized, dem_fingerprint):
         "terrain_coverage": terrain, "elevation_m": ground, "warnings": warnings,
         "horizon": {"sun": masks[0].angles_deg, "earth": masks[1].angles_deg, "range_km": masks[0].range_m / 1000},
         "samples": samples, "metrics": metrics, "intervals": rendered,
+        "environment": environmental_metrics(seconds, samples, margins, geometric),
         "verdict": {**verdict, "settings": asdict(rules)},
     }

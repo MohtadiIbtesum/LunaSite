@@ -56,7 +56,7 @@ def destinations(latitude_deg, longitude_deg, azimuth_deg, distances_m):
 def sample(raster, x, y, valid):
     from rasterio.windows import Window
 
-    col, row = (~raster.transform) * (x, y)
+    col, row = (~raster.transform) @ (x, y)
     col = col - 0.5
     row = row - 0.5
     left, top = np.floor(col).astype(int), np.floor(row).astype(int)

@@ -73,6 +73,14 @@ export interface Result {
   samples: Sample[]
   metrics: Record<'terrain' | 'geometric', Record<WindowKind, { first_24h: Hours | null; window: Hours | null }>>
   intervals: Record<'terrain' | 'geometric', Record<WindowKind, Window[] | null>>
+  environment: Record<'terrain' | 'geometric', Record<Body, {
+    maximum_elevation_deg: number
+    maximum_elevation_utc: string
+    minimum_elevation_deg: number
+    mean_visible_elevation_deg: number | null
+    shadow_intervals: number | null
+    shadow_hours: number | null
+  }>>
   verdict: {
     status: Status
     limiting_factor: string | null
