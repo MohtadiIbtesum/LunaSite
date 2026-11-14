@@ -7,6 +7,7 @@ from .ephemeris import EphemerisUnavailable, missing_kernels
 from .scenarios import CATALOG, MODEL, Scenario, run_scenario
 from .terrain import DEM
 from .planning import SlipRequest, launch_slip
+from .polar_grid import GridRequest, jobs
 
 app = FastAPI(title="LunaSite", version="0.1.0")
 
@@ -44,6 +45,28 @@ def slip(request: SlipRequest):
         return launch_slip(request)
     except EphemerisUnavailable as error:
         raise HTTPException(503, str(error)) from error
+
+
+@app.post("/api/feasibility-grid")
+def start_grid(request: GridRequest):
+    try:
+        return jobs.start(request)
+    except FileNotFoundError as error:
+        raise HTTPException(503, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except OverflowError as error:
+        raise HTTPException(429, str(error)) from error
+
+
+@app.get("/api/feasibility-grid/{key}")
+def grid_status(key: str):
+    if len(key) != 32 or any(character not in "0123456789abcdef" for character in key):
+        raise HTTPException(404, "Grid calculation not found.")
+    result = jobs.status(key)
+    if result is None:
+        raise HTTPException(404, "Grid calculation not found.")
+    return result
 
 
 @app.get("/api/south-pole.png")

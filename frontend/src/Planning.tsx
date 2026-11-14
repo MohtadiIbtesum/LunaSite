@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { evaluate, request } from './api'
 import { download, downloadSky, scenarioCsv, shareUrl } from './exports'
 import { dateLabel, hours, shift } from './planner'
@@ -26,7 +26,9 @@ interface Slip {
 const statusClass = (status: string) => status.toLowerCase().replaceAll(' ', '-')
 const statusText: Record<Status, string> = { PASS: 'P', MARGINAL: 'M', FAIL: 'F', 'INSUFFICIENT DATA': '?' }
 
-export function Planning({ scenario, name, result }: { scenario: Scenario; name: string; result?: Result }) {
+export function Planning({ scenario, name, result, pinned }: {
+  scenario: Scenario; name: string; result?: Result; pinned?: { scenario: Scenario; name: string }
+}) {
   const [saved, setSaved] = useState<Saved[]>([])
   const [days, setDays] = useState(14)
   const [distance, setDistance] = useState(150)
@@ -38,6 +40,16 @@ export function Planning({ scenario, name, result }: { scenario: Scenario; name:
   const [link, setLink] = useState('')
   const groups = [...new Set(slip?.rows.map(row => row.name))]
   const active = saved.length > 0 ? saved : result ? [{ name, result }] : []
+
+  useEffect(() => {
+    if (!pinned) return
+    const controller = new AbortController()
+    setError('')
+    evaluate(pinned.scenario, controller.signal)
+      .then(data => setSaved(current => [...current, { name: pinned.name, result: data }].slice(-4)))
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [pinned])
 
   async function duplicate() {
     if (!result || saved.length >= 4) return

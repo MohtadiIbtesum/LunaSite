@@ -5,11 +5,15 @@ import { PolarMap, Sky, Timeline } from './Charts'
 import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
 import type { DatasetStatus, Result, Scenario, Site } from './types'
 import { Planning } from './Planning'
+import { FeasibilityMap } from './FeasibilityMap'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
 
 function App() {
+  const [mappedName, setMappedName] = useState('')
+  const [pinned, setPinned] = useState<{ scenario: Scenario; name: string }>()
+  const [mapOpen, setMapOpen] = useState(false)
   const [sites, setSites] = useState<Site[]>([])
   const [dataset, setDataset] = useState<DatasetStatus>()
   const [selected, setSelected] = useState(() => readScenario(location.search) === initial ? defaultSite : 'custom')
@@ -53,7 +57,7 @@ function App() {
     apply(atSite(scenario, site))
   }
   const site = sites.find(item => item.id === selected)
-  const title = site?.name ?? (selected === defaultSite ? 'Malapert Massif' : 'Custom location')
+  const title = site?.name ?? (selected === defaultSite ? 'Malapert Massif' : selected === 'map' ? mappedName : 'Custom location')
   const basis = result?.terrain_coverage === 'unavailable' ? 'geometric' : 'terrain'
   const summary = result?.metrics[basis]
 
@@ -66,7 +70,15 @@ function App() {
       <div className="intro"><div><h1>Landing planner</h1><p>Evaluate sunlight, direct-to-Earth visibility, and terrain at a lunar landing site.</p></div>
         <div className="mission-coordinate"><span>SELECTED SITE</span><strong>{title}</strong></div></div>
       {catalogError && <p className="error" role="alert">{catalogError}</p>}
-      <div className="layout">
+      <details className="map-entry" open={mapOpen} onToggle={event => setMapOpen(event.currentTarget.open)}>
+        <summary>Explore the feasibility map</summary>
+        {mapOpen && <FeasibilityMap base={scenario} hillshade={!!dataset?.hillshade_available}
+          onInspect={(next, name) => {
+            setSelected('map'); setMappedName(name); apply(next)
+            document.getElementById('site-detail')?.scrollIntoView({ block: 'start' })
+          }} onPin={(next, name) => setPinned({ scenario: next, name })} />}
+      </details>
+      <div id="site-detail" className="layout">
         <aside className="side">
           <section className="panel controls">
             <div className="section-title"><h2>Landing scenario</h2></div>
@@ -145,7 +157,7 @@ function App() {
           </>}
         </div>
       </div>
-      <Planning scenario={scenario} name={title} result={result} />
+      <Planning scenario={scenario} name={title} result={result} pinned={pinned} />
       <FieldGuide />
       <footer><span>LunaSite · Lunar environmental planning</span><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>

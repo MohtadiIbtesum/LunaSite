@@ -135,3 +135,28 @@ td button { margin-left: 5px; }
 
 .print-context { display: none; }
 @media print { .print-context { display: block; font-size: 11px; margin-bottom: 12px; } }
+
+.map-entry { margin-bottom: 16px; }
+.map-entry > summary { cursor: pointer; width: fit-content; padding: .55rem .8rem; border: 1px solid #34445a; border-radius: 6px; margin-bottom: 8px; color: var(--earth); }
+.feasibility-map { padding: 16px; }
+.feasibility-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(250px, 310px); gap: 16px; }
+.feasibility-image { position: relative; aspect-ratio: 1; width: min(100%, 560px); margin: 0 auto 8px; background: #090f17; border-radius: 8px; overflow: hidden; }
+.feasibility-image img, .feasibility-image svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.feasibility-image svg [role=button] { cursor: pointer; }
+.feasibility-image svg [role=button]:focus-visible { outline: none; stroke: white; stroke-width: 3; }
+.feasibility-progress { position: absolute; inset: 0; display: grid; place-content: center; gap: 7px; text-align: center; background: #0b1420c0; }
+.feasibility-progress progress { width: min(260px, 55vw); accent-color: var(--earth); }
+.map-controls { display: grid; align-content: start; gap: 9px; }
+.map-controls input[type=range] { accent-color: var(--earth); }
+.map-controls details { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.map-controls details label { margin-top: 8px; }
+.map-controls .map-play { grid-template-columns: 1fr 1fr; align-items: end; }
+.map-legend, .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 13px; margin-top: 8px; font-size: 12px; }
+.map-legend i { display: inline-block; height: 9px; width: 9px; margin-right: 5px; border-radius: 2px; }
+.map-legend .hour-scale { width: 100px; background: linear-gradient(90deg, hsl(260 60% 29%), hsl(155 60% 63%)); }
+.map-cell { padding: 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+.map-cell p { margin-top: 4px; }
+.map-controls .check-field { display: flex; align-items: center; }
+.map-controls .check-field input { width: auto; }
+@media(max-width: 720px) { .feasibility-layout { grid-template-columns: 1fr; } }
+@media print { .map-entry { display: none; } }
