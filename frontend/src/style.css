@@ -189,3 +189,15 @@ footer { flex-wrap: wrap; align-items: center; }
 #demo-replay iframe { width: 100%; height: 530px; border: 1px solid var(--line); border-radius: 7px; margin-top: 8px; }
 @media(max-width: 460px) { .topbar { gap: 10px; } }
 @media print { .tour-panel, .surface-entry, #demo-replay { display: none; } }
+
+.audience-switch { display: flex; gap: 4px; margin-left: auto; }
+.audience-switch button { font-size: 12px; }
+.audience-switch button[aria-pressed=true] { color: var(--earth); border-color: var(--earth); }
+.demo-launch { margin-left: 0; }
+.explorer-intro { margin-bottom: 14px; }
+.explorer-metrics strong { font-size: clamp(23px, 4vw, 45px); }
+#rover-challenge { margin-top: 14px; }
+#rover-challenge p { margin-block: 7px; }
+.rover-trace { width: 100%; max-height: 230px; background: #0a131e; }
+@media(max-width: 800px) { .topbar .header-label { display: none; } }
+@media(max-width: 460px) { .topbar .data-status { display: none; } }

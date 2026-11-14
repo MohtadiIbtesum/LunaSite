@@ -9,6 +9,7 @@ import { Resilience, scoreLabel } from './Resilience'
 import type { ResilienceResult } from './Resilience'
 import { FeasibilityMap } from './FeasibilityMap'
 import { ReplayPage, ValidationBadge, ValidationPage } from './MissionPages'
+import { explorerStops, RoverChallenge, useAudienceMode } from './Explorer'
 import { demoStops, Tour } from './Tour'
 import { SurfaceView } from './SurfaceView'
 import { FieldGuide } from './FieldGuide'
@@ -16,6 +17,9 @@ import { readScenario } from './exports'
 import './style.css'
 
 function App() {
+  const [mode, setMode] = useAudienceMode()
+  const [story, setStory] = useState(false)
+  const [focusLayer, setFocusLayer] = useState<string>()
   const [demo, setDemo] = useState(false)
   const [demoReplay, setDemoReplay] = useState(false)
   const [mapVersion, setMapVersion] = useState(0)
@@ -73,6 +77,23 @@ function App() {
     }
     if (stop === 4) setDemoReplay(true)
   }, [apply])
+  const explorerStop = useCallback((stop: number) => {
+    if (stop < 2) { setMapOpen(true); setFocusLayer(stop === 0 ? 'status' : 'sun') }
+    if (stop === 2 || stop === 3) { setSurfaceOpen(true); setIndex(0); setPlaying(stop === 3) }
+    if (stop === 4) apply(shift(initial, 14))
+    if (stop > 4) setPlaying(false)
+  }, [apply])
+  useEffect(() => {
+    if (mode !== 'planner') return
+    const handler = (event: KeyboardEvent) => {
+      if (!event.altKey || (event.target as HTMLElement)?.matches('input, textarea, select, [contenteditable]')) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      apply(shift(scenario, event.key === 'ArrowLeft' ? -1 : 1))
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [scenario, apply, mode])
   function selectSite(site: Site) {
     setSelected(site.id)
     apply(atSite(scenario, site))
@@ -85,16 +106,21 @@ function App() {
   return <>
     <header className="topbar"><div className="brand"><img className="moon-mark" src="/lunasite.svg" alt="" /><b>LunaSite</b></div>
       <span className="header-label">LUNAR MISSION PLANNING</span>
+      <div className="audience-switch" aria-label="Audience mode">
+        <button aria-pressed={mode === 'planner'} onClick={() => { setMode('planner'); setStory(false) }}>Planner</button>
+        <button aria-pressed={mode === 'explorer'} onClick={() => setMode('explorer')}>Explorer</button>
+      </div>
       <button className="demo-launch" onClick={() => { setDemoReplay(false); setDemo(true) }}>Demo</button>
       <span className="data-status"><i className={dataset && dataset.missing_kernels.length === 0 ? 'ready' : ''} />JPL DE440 · LOLA</span>
     </header>
-    <main className="workspace">
+    <main className={mode === 'explorer' ? 'workspace explorer-mode' : 'workspace'}>
       <div className="intro"><div><h1>Landing planner</h1><p>Evaluate sunlight, direct-to-Earth visibility, and terrain at a lunar landing site.</p></div>
         <div className="mission-coordinate"><span>SELECTED SITE</span><strong>{title}</strong></div></div>
+      {mode === 'explorer' && <section className="panel verdict explorer-intro"><div className="section-title"><div><h2>Why can’t we just land anywhere?</h2><p>Follow the sunlight, look for Earth, and see what happens when a launch date moves.</p></div><button onClick={() => setStory(true)}>Start guided story</button></div></section>}
       {catalogError && <p className="error" role="alert">{catalogError}</p>}
       <details className="map-entry" open={mapOpen} onToggle={event => setMapOpen(event.currentTarget.open)}>
         <summary>Explore the feasibility map</summary>
-        {mapOpen && <FeasibilityMap key={mapVersion} base={scenario} hillshade={!!dataset?.hillshade_available}
+        {mapOpen && <FeasibilityMap key={mapVersion} base={scenario} focusLayer={focusLayer} hillshade={!!dataset?.hillshade_available}
           onInspect={(next, name) => {
             setSelected('map'); setMappedName(name); apply(next)
             document.getElementById('site-detail')?.scrollIntoView({ block: 'start' })
@@ -153,10 +179,10 @@ function App() {
             {result && <><br />Model {result.model} · Frame {result.frame} · {result.dem ?? 'DEM unavailable'} · {scenario.step_minutes}-minute samples<br />
               Kernels {result.kernels.join(', ')} · Panel {scenario.panel_height_m} m · Antenna {scenario.antenna_height_m} m</>}
           </p>
-          <div className="metrics">
-            <section className="panel stat sun"><span>Sunlight</span><strong>{hours(summary?.sun.first_24h?.total_hours)}</strong><p>{basis === 'geometric' ? 'Reference sphere · first 24 h' : 'First 24 hours'}</p></section>
-            <section className="panel stat earth"><span>Direct to Earth</span><strong>{hours(summary?.earth.first_24h?.total_hours)}</strong><p>Earth center · first 24 h</p></section>
-            <section className="panel stat golden"><span>Golden Hours</span><strong>{hours(summary?.golden.first_24h?.total_hours)}</strong><p>Simultaneous visibility · first 24 h</p></section>
+          <div className={mode === 'explorer' ? 'metrics explorer-metrics' : 'metrics'}>
+            <section className="panel stat sun"><span>{mode === 'explorer' ? '☀ Hours in sunlight' : 'Sunlight'}</span><strong>{hours(summary?.sun.first_24h?.total_hours)}</strong><p>{basis === 'geometric' ? 'Reference sphere · first 24 h' : 'First 24 hours'}</p></section>
+            <section className="panel stat earth"><span>{mode === 'explorer' ? '◉ Hours to see Earth' : 'Direct to Earth'}</span><strong>{hours(summary?.earth.first_24h?.total_hours)}</strong><p>Earth center · first 24 h</p></section>
+            <section className="panel stat golden"><span>{mode === 'explorer' ? '◈ Hours with both' : 'Golden Hours'}</span><strong>{hours(summary?.golden.first_24h?.total_hours)}</strong><p>Simultaneous visibility · first 24 h</p></section>
           </div>
           {busy && <section className="panel placeholder" role="status">Calculating Sun, Earth, and terrain geometry…</section>}
           {error && <section className="panel placeholder error" role="alert">{error} <button onClick={() => apply({ ...scenario })}>Retry</button></section>}
@@ -178,14 +204,16 @@ function App() {
               <p>Landing at {title} on {dateLabel(scenario.landing_utc)} UTC yields {hours(summary?.sun.first_24h?.total_hours)} of sunlight and {hours(summary?.earth.first_24h?.total_hours)} of direct-to-Earth visibility in the first 24 hours{basis === 'geometric' ? ' on the reference sphere' : ''}.</p>
               {resilience && <p><strong>Slip-proof: {scoreLabel(resilience.score)}</strong> · {resilience.passes} of {resilience.total} landing times pass outright.</p>}
               <p>{result.verdict.limiting_factor ? 'Limiting condition: ' + result.verdict.limiting_factor : 'All configured mission thresholds are met.'}</p>
-              <ul>{result.verdict.rules.map(rule => <li key={rule.name}><span>{rule.name}</span><b>{rule.actual === null ? 'Unavailable' : rule.actual.toFixed(2) + ' ' + rule.unit} / {rule.required} {rule.unit} · {rule.status}</b></li>)}</ul>
+              {mode === 'planner' && <ul>{result.verdict.rules.map(rule => <li key={rule.name}><span>{rule.name}</span><b>{rule.actual === null ? 'Unavailable' : rule.actual.toFixed(2) + ' ' + rule.unit} / {rule.required} {rule.unit} · {rule.status}</b></li>)}</ul>}
               {result.warnings.map(warning => <p className="fine" key={warning}>{warning}</p>)}
             </section>
             <Resilience scenario={scenario} onReport={setResilience} />
           </>}
         </div>
       </div>
-      <Planning scenario={scenario} name={title} result={result} pinned={pinned} />
+      {(mode === 'planner' || demo) && <Planning scenario={scenario} name={title} result={result} pinned={pinned} />}
+      {mode === 'explorer' && <RoverChallenge sites={sites} base={scenario} />}
+      {story && <Tour stops={explorerStops} timed={false} onStop={explorerStop} onClose={() => setStory(false)} />}
       <FieldGuide />
       {demoReplay && <section id="demo-replay" className="panel verdict"><div className="section-title"><h2>Mission Replay</h2><ValidationBadge /></div><iframe title="Apollo 17 mission replay" src="/backtests?mission=apollo-17" /></section>}
       {demo && <Tour stops={demoStops} timed onStop={demoStop} onClose={() => { setDemo(false); setDemoReplay(false) }} />}
