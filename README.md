@@ -20,6 +20,18 @@ Open [the local planner](http://127.0.0.1:8000). The default Malapert Massif stu
 
 On a host with GNU Make, activate the virtual environment and run `make data`, `make test`, and `make dev`. For hot-reload development, run `python -m uvicorn backend.app.main:app --reload` and `npm --prefix frontend run dev` in separate terminals.
 
+## Share a portable Windows copy
+
+Send the generated `LunaSite-Windows-x64.zip`. The recipient extracts the entire ZIP, opens the LunaSite folder, runs `Start LunaSite.cmd`, and opens [the portable planner](http://127.0.0.1:8765). The archive includes its own Python runtime and science data and works offline.
+
+To rebuild it, install the frontend dependencies, build the dashboard, and run the data preparation steps above. Download the official [Python 3.14.3 Windows x64 embeddable ZIP](https://www.python.org/ftp/python/3.14.3/python-3.14.3-embed-amd64.zip), then run the following with 64-bit Python 3.14 on Windows.
+
+```powershell
+python -m scripts.package_windows "C:\path\to\python-3.14.3-embed-amd64.zip"
+```
+
+The archive is written under `distribution`. The packaging command needs internet access to install the bundled Python dependencies.
+
 ## Rebuild and verify the data
 
 ```text

@@ -1,0 +1,11 @@
+LunaSite for 64-bit Windows
+
+1. Extract the entire ZIP to a folder on your computer.
+2. Open the extracted LunaSite folder and double-click Start LunaSite.cmd.
+3. When the server starts, open http://127.0.0.1:8765 in your browser.
+
+Keep the command window open while using LunaSite. Press Ctrl+C in that
+window to stop the app. Each recipient runs the launcher on their own computer.
+
+The package includes Python, the built dashboard, and the NASA/JPL datasets.
+The planner runs offline. See DATA_SOURCES.md for scientific data attribution.
