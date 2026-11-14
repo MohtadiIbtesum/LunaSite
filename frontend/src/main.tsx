@@ -5,6 +5,7 @@ import { PolarMap, Sky, Timeline } from './Charts'
 import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
 import type { DatasetStatus, Result, Scenario, Site } from './types'
 import { Planning } from './Planning'
+import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
 import './style.css'
 
@@ -113,6 +114,11 @@ function App() {
             onCoordinates={point => { setSelected('custom'); apply({ ...scenario, ...point }) }} />
         </aside>
         <div className="analysis" aria-busy={busy}>
+          <p className="print-context">
+            {title} · {scenario.latitude_deg}° latitude, {scenario.longitude_deg}° east · Landing {dateLabel(scenario.landing_utc)} UTC
+            {result && <><br />Model {result.model} · Frame {result.frame} · {result.dem ?? 'DEM unavailable'} · {scenario.step_minutes}-minute samples<br />
+              Kernels {result.kernels.join(', ')} · Panel {scenario.panel_height_m} m · Antenna {scenario.antenna_height_m} m</>}
+          </p>
           <div className="metrics">
             <section className="panel stat sun"><span>Sunlight</span><strong>{hours(summary?.sun.first_24h?.total_hours)}</strong><p>{basis === 'geometric' ? 'Reference sphere · first 24 h' : 'First 24 hours'}</p></section>
             <section className="panel stat earth"><span>Direct to Earth</span><strong>{hours(summary?.earth.first_24h?.total_hours)}</strong><p>Earth center · first 24 h</p></section>
@@ -140,6 +146,7 @@ function App() {
         </div>
       </div>
       <Planning scenario={scenario} name={title} result={result} />
+      <FieldGuide />
       <footer><span>LunaSite · Lunar environmental planning</span><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>
   </>

@@ -118,3 +118,20 @@ td button { margin-left: 5px; }
 .alternatives h3 { font-size: 13px; font-weight: 650; }
 
 .export-controls { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+
+.guide { margin-top: 14px; padding: 14px 16px; }
+.guide summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; margin: 13px 0; }
+.guide p { font-size: 12px; color: var(--soft); }
+.guide h3 { font-size: 13px; margin: 0 0 4px; }
+@media print {
+  :root { color-scheme: light; background: white; color: black; --soft: #333; --line: #bbb; --panel: white; --sun: #814c00; --earth: #005666; --golden: #47308f; }
+  .layout { display: block; }
+  .controls, .playback, .map-panel, .export-controls, .planning-controls, .guide, .topbar, .track { display: none; }
+  .panel { break-inside: avoid; margin-bottom: 10px; }
+  .tag, .stat span, .set-times b { background: white; color: black; }
+  canvas { print-color-adjust: exact; }
+}
+
+.print-context { display: none; }
+@media print { .print-context { display: block; font-size: 11px; margin-bottom: 12px; } }

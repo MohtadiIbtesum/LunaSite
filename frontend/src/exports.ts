@@ -41,3 +41,30 @@ export function readScenario(search: string): Scenario {
     return { ...initial, ...value, custom_rules: { ...initial.custom_rules, ...value.custom_rules } }
   } catch { return initial }
 }
+
+export function downloadSky(result: Result) {
+  const chart = document.querySelector<HTMLCanvasElement>('#local-sky-chart')
+  if (!chart) return
+  const output = document.createElement('canvas')
+  output.width = chart.width
+  output.height = chart.height + 135
+  const context = output.getContext('2d')
+  if (!context) return
+  context.fillStyle = '#0a131e'
+  context.fillRect(0, 0, output.width, output.height)
+  context.drawImage(chart, 0, 32)
+  context.fillStyle = '#e9eff7'
+  context.font = '14px monospace'
+  context.fillText('LunaSite · Local sky · ' + result.scenario.landing_utc + ' landing', 14, 22)
+  context.font = '11px monospace'
+  const lines = [
+    chart.getAttribute('aria-label') ?? '',
+    `${result.model} · ${result.frame} · terrain ${result.terrain_coverage} · ${result.dem ?? 'reference sphere'}`,
+    'Lat ' + result.scenario.latitude_deg + '° · Lon ' + result.scenario.longitude_deg + '° E · panel ' + result.scenario.panel_height_m + ' m',
+    ...result.warnings,
+  ]
+  const words = lines.flatMap(line => line.match(/.{1,105}(?:\s|$)|\S+?(?:\s|$)/g) ?? [])
+  words.forEach((line, index) => context.fillText(line.trim(), 14, chart.height + 40 + index * 14))
+  const anchor = Object.assign(document.createElement('a'), { href: output.toDataURL(), download: 'lunasite-local-sky.png' })
+  anchor.click()
+}

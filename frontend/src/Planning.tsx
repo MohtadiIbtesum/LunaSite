@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { evaluate, request } from './api'
-import { download, scenarioCsv, shareUrl } from './exports'
+import { download, downloadSky, scenarioCsv, shareUrl } from './exports'
 import { dateLabel, hours, shift } from './planner'
 import type { Result, Scenario, Status, WindowKind } from './types'
 
@@ -70,6 +70,8 @@ export function Planning({ scenario, name, result }: { scenario: Scenario; name:
         <div className="export-controls">
           <button disabled={!result} onClick={() => result && download('lunasite-scenario.json', JSON.stringify(result, null, 2), 'application/json')}>Export JSON</button>
           <button disabled={!result} onClick={() => result && download('lunasite-scenario.csv', scenarioCsv(result), 'text/csv')}>Export CSV</button>
+          <button disabled={!result} onClick={() => result && downloadSky(result)}>Export sky PNG</button>
+          <button disabled={!result} onClick={() => window.print()}>Print / Save PDF</button>
           <button disabled={!result} onClick={() => setLink(result ? shareUrl(result) : '')}>Share scenario</button>
         </div></div>
       {link && <label>Shareable URL<input readOnly value={link} onFocus={event => event.target.select()} /></label>}

@@ -103,7 +103,7 @@ export function Sky({ result, index }: { result: Result; index: number }) {
   }, [current, result])
   return <section className="panel sky-panel">
     <div className="section-title"><div><h2>Local sky</h2><p>Azimuth clockwise from lunar north</p></div><time className="tag" dateTime={current.utc}>{dateLabel(current.utc)} UTC</time></div>
-    <canvas ref={canvas} width={742} height={297} role="img" aria-label={`Sun azimuth ${degrees(current.sun.azimuth_deg)}, elevation ${degrees(current.sun.elevation_deg)}. Earth azimuth ${degrees(current.earth.azimuth_deg)}, elevation ${degrees(current.earth.elevation_deg)}.`} />
+    <canvas id="local-sky-chart" ref={canvas} width={742} height={297} role="img" aria-label={`Sun azimuth ${degrees(current.sun.azimuth_deg)}, elevation ${degrees(current.sun.elevation_deg)}. Earth azimuth ${degrees(current.earth.azimuth_deg)}, elevation ${degrees(current.earth.elevation_deg)}.`} />
     <div className="sky-values">
       {(['sun', 'earth'] as Body[]).map(body => <span key={body} className={body}><i /> <b>{body === 'sun' ? 'Sun' : 'Earth'}</b> {degrees(current[body].elevation_deg)} elevation · {degrees(current[body].azimuth_deg)} azimuth</span>)}
       <span>{result.terrain_coverage === 'unavailable' ? 'Reference horizon only' : 'Filled area: panel-height terrain horizon'}</span>

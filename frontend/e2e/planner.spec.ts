@@ -22,6 +22,12 @@ test('plans, shifts, compares, analyzes and exports a real landing scenario', as
   await page.getByRole('button', { name: 'Export JSON' }).click()
   expect((await exportEvent).suggestedFilename()).toBe('lunasite-scenario.json')
 
+  const pngEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export sky PNG' }).click()
+  expect((await pngEvent).suggestedFilename()).toBe('lunasite-local-sky.png')
+  await page.getByRole('button', { name: 'Share scenario' }).click()
+  await expect(page.getByLabel('Shareable URL')).toHaveValue(/scenario=/)
+
   await page.getByLabel('Search site catalog').fill('Apollo 11')
   await expect(page.getByText('Selected horizon: unavailable')).toBeVisible()
   await expect(page.getByText('INSUFFICIENT DATA', { exact: true }).first()).toBeVisible()
