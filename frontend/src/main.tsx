@@ -1,6 +1,134 @@
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { evaluate, request } from './api'
+import { PolarMap, Sky, Timeline } from './Charts'
+import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
+import type { DatasetStatus, Result, Scenario, Site } from './types'
 import './style.css'
 
-createRoot(document.getElementById('root')!).render(
-  <main><h1>LunaSite</h1><p>Lunar landing site and date planner</p></main>,
-)
+function App() {
+  const [sites, setSites] = useState<Site[]>([])
+  const [dataset, setDataset] = useState<DatasetStatus>()
+  const [selected, setSelected] = useState(defaultSite)
+  const [scenario, setScenario] = useState<Scenario>(initial)
+  const [result, setResult] = useState<Result>()
+  const [error, setError] = useState('')
+  const [catalogError, setCatalogError] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [index, setIndex] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(1)
+
+  useEffect(() => {
+    request<Site[]>('/sites').then(setSites).catch(error => setCatalogError(error.message))
+    request<DatasetStatus>('/datasets/status').then(setDataset).catch(error => setCatalogError(error.message))
+  }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      evaluate(scenario, controller.signal).then(data => {
+        setResult(data); setBusy(false)
+      }).catch((failure: Error) => {
+        if (failure.name !== 'AbortError') { setError(failure.message); setBusy(false) }
+      })
+    }, 180)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [scenario])
+  useEffect(() => {
+    if (!playing || !result) return
+    const timer = window.setInterval(() => {
+      setIndex(current => (current + 1) % result.samples.length)
+    }, 500 / speed)
+    return () => window.clearInterval(timer)
+  }, [playing, result, speed])
+
+  function apply(next: Scenario) {
+    setBusy(true); setError(''); setResult(undefined); setIndex(0); setPlaying(false); setScenario(next)
+  }
+  function selectSite(site: Site) {
+    setSelected(site.id)
+    apply(atSite(scenario, site))
+  }
+  const site = sites.find(item => item.id === selected)
+  const title = site?.name ?? (selected === defaultSite ? 'de Gerlache' : 'Custom location')
+  const basis = result?.terrain_coverage === 'unavailable' ? 'geometric' : 'terrain'
+  const summary = result?.metrics[basis]
+
+  return <>
+    <header className="topbar"><div className="brand"><span className="moon-mark" aria-hidden="true">◑</span><b>LunaSite</b></div>
+      <span className="header-label">LUNAR MISSION PLANNING</span>
+      <span className="data-status"><i className={dataset && dataset.missing_kernels.length === 0 ? 'ready' : ''} />JPL DE440 · LOLA</span>
+    </header>
+    <main className="workspace">
+      <div className="intro"><div><h1>Landing planner</h1><p>Evaluate sunlight, direct-to-Earth visibility, and terrain at a lunar landing site.</p></div>
+        <div className="mission-coordinate"><span>SELECTED SITE</span><strong>{title}</strong></div></div>
+      {catalogError && <p className="error" role="alert">{catalogError}</p>}
+      <div className="layout">
+        <aside className="side">
+          <section className="panel controls">
+            <div className="section-title"><h2>Landing scenario</h2></div>
+            <label>Search site catalog<input type="search" list="site-catalog" key={selected} defaultValue={site ? (site.mission ?? site.name) : ''} placeholder="Select or type name" onChange={event => {
+              const match = sites.find(item => (item.mission ?? item.name) === event.target.value)
+              if (match) selectSite(match)
+            }} /><datalist id="site-catalog">{sites.map(item => <option value={item.mission ?? item.name} key={item.id}>{item.name}</option>)}</datalist></label>
+            <div className="fields">
+              <label>Latitude °<input type="number" min="-90" max="90" step="any" key={'lat-' + scenario.latitude_deg} defaultValue={scenario.latitude_deg}
+                onBlur={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value) && value >= -90 && value <= 90 && value !== scenario.latitude_deg) { setSelected('custom'); apply({ ...scenario, latitude_deg: value, elevation_m: null }) } }} /></label>
+              <label>Longitude °E<input type="number" min="-180" max="180" step="any" key={'lon-' + scenario.longitude_deg} defaultValue={scenario.longitude_deg}
+                onBlur={event => { const value = event.target.valueAsNumber; if (Number.isFinite(value) && value >= -180 && value <= 180 && value !== scenario.longitude_deg) { setSelected('custom'); apply({ ...scenario, longitude_deg: value, elevation_m: null }) } }} /></label>
+            </div>
+            {site && <a href={site.source_url} target="_blank" rel="noreferrer" className="fine">{site.status === 'feature_center' ? 'Approximate feature center' : 'Verified landing coordinates'} ↗</a>}
+            <label>Landing time · UTC<input type="datetime-local" value={dateLabel(scenario.landing_utc).replace(' ', 'T')} onChange={event => {
+              if (event.target.value) apply({ ...scenario, landing_utc: new Date(event.target.value + 'Z').toISOString() })
+            }} /></label>
+            <div className="time-buttons" aria-label="Shift landing date">
+              {[-7, -1, 1, 7].map(days => <button key={days} onClick={() => apply(shift(scenario, days))}>{days > 0 ? '+' : '−'}{Math.abs(days)}d</button>)}
+            </div>
+            <div className="fields">
+              <label>Panel (m)<input type="number" min="0" max="50" step="0.1" defaultValue={scenario.panel_height_m}
+                onBlur={event => { const v = event.target.valueAsNumber; if (v >= 0 && v <= 50 && v !== scenario.panel_height_m) apply({ ...scenario, panel_height_m: v }) }} /></label>
+              <label>Antenna (m)<input type="number" min="0" max="50" step="0.1" defaultValue={scenario.antenna_height_m}
+                onBlur={event => { const v = event.target.valueAsNumber; if (v >= 0 && v <= 50 && v !== scenario.antenna_height_m) apply({ ...scenario, antenna_height_m: v }) }} /></label>
+            </div>
+            <label>Panel orientation<select value={scenario.panel_mode} onChange={event => apply({ ...scenario, panel_mode: event.target.value as Scenario['panel_mode'] })}>
+              <option value="horizontal">Horizontal</option><option value="vertical">Vertical, facing north</option><option value="tracking">Sun tracking</option><option value="polar_tilt">Polar tilt, facing north</option>
+            </select></label>
+            <label>Time horizon<select value={scenario.duration_hours} onChange={event => apply({ ...scenario, duration_hours: Number(event.target.value) })}>
+              <option value={24}>First 24 hours</option><option value={709}>One lunar cycle · ≈29.5 days</option><option value={2160}>90 days</option>
+            </select></label>
+          </section>
+          <PolarMap sites={sites} scenario={scenario} coverage={result?.terrain_coverage} hillshade={!!dataset?.hillshade_available} onSite={selectSite}
+            onCoordinates={point => { setSelected('custom'); apply({ ...scenario, ...point }) }} />
+        </aside>
+        <div className="analysis" aria-busy={busy}>
+          <div className="metrics">
+            <section className="panel stat sun"><span>Sunlight</span><strong>{hours(summary?.sun.first_24h?.total_hours)}</strong><p>{basis === 'geometric' ? 'Reference sphere · first 24 h' : 'First 24 hours'}</p></section>
+            <section className="panel stat earth"><span>Direct to Earth</span><strong>{hours(summary?.earth.first_24h?.total_hours)}</strong><p>Earth center · first 24 h</p></section>
+            <section className="panel stat golden"><span>Golden Hours</span><strong>{hours(summary?.golden.first_24h?.total_hours)}</strong><p>Simultaneous visibility · first 24 h</p></section>
+          </div>
+          {busy && <section className="panel placeholder" role="status">Calculating Sun, Earth, and terrain geometry…</section>}
+          {error && <section className="panel placeholder error" role="alert">{error} <button onClick={() => apply({ ...scenario })}>Retry</button></section>}
+          {result && <>
+            <Sky result={result} index={index} />
+            <div className="panel playback">
+              <button onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
+              <input type="range" aria-label="Simulation time" aria-valuetext={dateLabel(result.samples[index].utc) + ' UTC'} min={0} max={result.samples.length - 1} value={index}
+                onChange={event => { setPlaying(false); setIndex(Number(event.target.value)) }} />
+              <select aria-label="Playback speed" value={speed} onChange={event => setSpeed(Number(event.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select>
+            </div>
+            <Timeline result={result} index={index} onIndex={value => { setPlaying(false); setIndex(value) }} />
+            <section className="panel verdict">
+              <div className="section-title"><h2>Mission verdict</h2><span className={'tag ' + result.verdict.status.toLowerCase().replaceAll(' ', '-')}>{result.verdict.status}</span></div>
+              <p>{result.verdict.limiting_factor ? 'Limiting condition: ' + result.verdict.limiting_factor : 'All configured mission thresholds are met.'}</p>
+              <ul>{result.verdict.rules.map(rule => <li key={rule.name}><span>{rule.name}</span><b>{rule.actual === null ? 'Unavailable' : rule.actual.toFixed(2) + ' ' + rule.unit} / {rule.required} {rule.unit} · {rule.status}</b></li>)}</ul>
+              {result.warnings.map(warning => <p className="fine" key={warning}>{warning}</p>)}
+            </section>
+          </>}
+        </div>
+      </div>
+      <footer><span>LunaSite · Lunar environmental planning</span><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
+    </main>
+  </>
+}
+
+createRoot(document.getElementById('root')!).render(<App />)
