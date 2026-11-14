@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { evaluate, request } from './api'
 import { download, downloadSky, scenarioCsv, shareUrl } from './exports'
+import { getResilience, scoreLabel } from './Resilience'
 import { dateLabel, hours, shift } from './planner'
 import type { Result, Scenario, Status, WindowKind } from './types'
 
@@ -29,6 +30,7 @@ const statusText: Record<Status, string> = { PASS: 'P', MARGINAL: 'M', FAIL: 'F'
 export function Planning({ scenario, name, result, pinned }: {
   scenario: Scenario; name: string; result?: Result; pinned?: { scenario: Scenario; name: string }
 }) {
+  const [robustness, setRobustness] = useState<Record<string, number | null>>({})
   const [saved, setSaved] = useState<Saved[]>([])
   const [days, setDays] = useState(14)
   const [distance, setDistance] = useState(150)
@@ -39,7 +41,21 @@ export function Planning({ scenario, name, result, pinned }: {
   const [error, setError] = useState('')
   const [link, setLink] = useState('')
   const groups = [...new Set(slip?.rows.map(row => row.name))]
-  const active = saved.length > 0 ? saved : result ? [{ name, result }] : []
+  const robustnessKey = (entry: Saved) => JSON.stringify(entry.result.scenario)
+  const entries = saved.length > 0 ? saved : result ? [{ name, result }] : []
+  const active = [...entries].sort((a, b) => (robustness[robustnessKey(b)] ?? -1) - (robustness[robustnessKey(a)] ?? -1))
+
+  useEffect(() => {
+    const controller = new AbortController()
+    saved.forEach(entry => {
+      const key = JSON.stringify(entry.result.scenario)
+      if (key in robustness) return
+      getResilience(entry.result.scenario, 30, 24, 0.5, controller.signal)
+        .then(report => { if (!controller.signal.aborted) setRobustness(values => ({ ...values, [key]: report.score })) })
+        .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    })
+    return () => controller.abort()
+  }, [saved, robustness])
 
   useEffect(() => {
     if (!pinned) return
@@ -93,7 +109,7 @@ export function Planning({ scenario, name, result, pinned }: {
         <button disabled={!result || saved.length >= 4 || busy || !Number.isInteger(days) || Math.abs(days) > 365} onClick={duplicate}>Duplicate and shift</button>
       </div>
       {active.length > 0 && <div className="table-scroll"><table>
-        <thead><tr><th>Site · UTC landing</th><th>Sunlight</th><th>Direct to Earth</th><th>Golden Hours</th><th>Verdict</th><th>Score / 100</th></tr></thead>
+        <thead><tr><th>Site · UTC landing</th><th>Sunlight</th><th>Direct to Earth</th><th>Golden Hours</th><th>Verdict</th><th>Visibility score / 100</th><th>Slip-proof</th></tr></thead>
         <tbody>{active.map((item, index) => {
           const values = (['sun', 'earth', 'golden'] as const).map(kind => metric(item, kind))
           const [sun, earth, golden] = values
@@ -104,11 +120,11 @@ export function Planning({ scenario, name, result, pinned }: {
               const best = active.length > 1 && value != null && value === Math.max(...active.flatMap(entry => metric(entry, kind) ?? []))
               return <td key={kind} className={best ? 'best' : ''}>{hours(value)}</td>
             })}
-            <td className={statusClass(item.result.verdict.status)}>{item.result.verdict.status}</td><td>{score?.toFixed(1) ?? '—'}
-              {saved.length > 0 && <button aria-label={'Remove scenario ' + (index + 1)} onClick={() => setSaved(saved.filter((_, i) => i !== index))}>×</button>}</td></tr>
+            <td className={statusClass(item.result.verdict.status)}>{item.result.verdict.status}</td><td>{score?.toFixed(1) ?? '—'}</td><td>{scoreLabel(robustness[robustnessKey(item)])}
+              {saved.length > 0 && <button aria-label={'Remove scenario ' + (index + 1)} onClick={() => setSaved(saved.filter(entry => entry !== item))}>×</button>}</td></tr>
         })}</tbody>
       </table></div>}
-      <p className="fine">First 24 h, complete terrain coverage required. Score weights sunlight 40%, direct to Earth 40%, Golden Hours 20%. Each duration is normalized by 24 h.</p>
+      <p className="fine">First 24 h, complete terrain coverage required. Score weights sunlight 40%, direct to Earth 40%, Golden Hours 20%. Each duration is normalized by 24 h. Saved scenarios rank by the default ±30-day Slip-Proof Score.</p>
     </section>
     <section className="panel verdict">
       <div className="section-title"><div><h2>Launch-slip analysis</h2><p>Compare nearby sites and shifted landing dates using the current mission rules.</p></div></div>

@@ -24,8 +24,8 @@ def test_overview_coordinates_and_default_detail():
 
 
 def test_binary_tile_roundtrip(tmp_path):
-    row = [0, 1, -90, 0, 123, 3, None, *range(12), "always"]
-    data = {"columns": list(range(20)), "cells": [row], "spacing_km": 1}
+    row = [0, 1, -90, 0, 123, 3, None, *range(12), "always", 75.0]
+    data = {"columns": list(range(21)), "cells": [row], "spacing_km": 1}
     path = tmp_path / "test.npz"
     save_tile(path, data)
     assert read_tile(path) == data

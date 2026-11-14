@@ -8,3 +8,7 @@
 - The panel index reports relative positive incidence with a visibility gate. It assumes a north-facing vertical panel or north-facing 75° tilt where selected. Partial solar flux, reflected light, panel size and temperature are outside this estimate.
 - Crossings are linearly interpolated between samples. Features shorter than the selected cadence can be missed. Minimum critical elevation is a sampled minimum. The display uses the chosen simulation UTC.
 - Feasibility uses initial continuous sunlight, total Earth-center visibility over 24 hours, sampled critical Sun elevation, and continuous terrain-clear sunlight for the critical window. Marginal means the measured value is within the configured fractional shortfall of its threshold.
+
+## Slip-Proof Score
+
+The score gives each equally spaced landing time in a symmetric window the same weight. The default is ±30 days, including nominal, with a one-day step. The score is 100 × (PASS count + marginal credit × MARGINAL count) / sampled count. Marginal credit defaults to 0.5. A 6-hour step is also available. Any unknown result makes the full-window score unavailable. Worst-case values are the minimum first-day sunlight and Earth visibility across the window. The positive-delay survival curve reports the cumulative weighted pass percentage from nominal through each delay. The consecutive strict-pass span ends before the first non-pass sample. It is unavailable when nominal does not pass. The first failure counts only strict FAIL.

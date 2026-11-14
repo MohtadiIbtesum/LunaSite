@@ -20,7 +20,7 @@ const limits = ['#e9b05d', '#59c9f2', '#e697c2', '#a3d692']
 const cache = new Map<string, Grid>()
 const layers = [
   ['status', 'Overall feasibility'], ['sun', 'Sunlight'], ['earth', 'Direct to Earth'],
-  ['golden', 'Golden Hours'], ['limiting_factor', 'Limiting factor'],
+  ['golden', 'Golden Hours'], ['limiting_factor', 'Limiting factor'], ['slip_proof', 'Slip-Proof Score'],
 ] as const
 
 function lookup(cell: Cell, grid: Grid, key: string) {
@@ -41,8 +41,9 @@ function color(cell: Cell, data: Grid, layer: string, period: number) {
     if (reason.startsWith('Minimum')) return limits[3]
     return colors[3]
   }
-  const value = metric(cell, data, layer + '_' + period + 'h')
-  return value === null ? colors[0] : `hsl(${260 - value / period * 105} 60% ${29 + value / period * 34}%)`
+  const value = metric(cell, data, layer === 'slip_proof' ? layer : layer + '_' + period + 'h')
+  const cap = layer === 'slip_proof' ? 100 : period
+  return value === null ? colors[0] : `hsl(${260 - value / cap * 105} 60% ${29 + value / cap * 34}%)`
 }
 
 function view(grid: Grid) {
@@ -71,7 +72,7 @@ export function FeasibilityMap({ base, hillshade, onInspect, onPin }: {
   const [retry, setRetry] = useState(0)
   const anchor = useRef<HTMLDivElement>(null)
   const scenario = shift(settings, offset)
-  const payload = JSON.stringify({ scenario, spacing_km: tile ? spacing : 1, tile, assessment_days: contours ? 3 : 0 })
+  const payload = JSON.stringify({ scenario, spacing_km: tile ? spacing : 1, tile, assessment_days: contours ? 3 : 0, include_resilience: layer === 'slip_proof' })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -203,7 +204,7 @@ export function FeasibilityMap({ base, hillshade, onInspect, onPin }: {
           {layer === 'status' ? states.map((state, i) => <span key={state}><i style={{ background: colors[i] }} />{state}</span>) :
             layer === 'limiting_factor' ? ['Sunlight', 'Earth visibility', 'Terrain', 'Sun elevation'].map((text, i) =>
               <span key={text}><i style={{ background: limits[i] }} />{text}</span>) :
-              <><span>0 h</span><i className="hour-scale" /><span>{period} h</span><span>Hatched · insufficient data</span></>}
+              <><span>{layer === 'slip_proof' ? '0%' : '0 h'}</span><i className="hour-scale" /><span>{layer === 'slip_proof' ? '100%' : period + ' h'}</span><span>Hatched · insufficient data</span></>}
         </div>
       </div>
       <div className="map-controls">
@@ -242,10 +243,12 @@ export function FeasibilityMap({ base, hillshade, onInspect, onPin }: {
         </details>
         <label className="check-field"><input type="checkbox" checked={contours} onChange={event => setContours(event.target.checked)} /> Outline strict passes across ±3 days</label>
         {contours && <p className="fine">Mint · always passes. Yellow · passes on selected date only. Dashed purple · never passes in the sampled window.</p>}
+        {layer === 'slip_proof' && <p className="fine">±30 days sampled daily. Marginal dates count for half credit.</p>}
         {chosen && data && <aside className="map-cell">
           <strong>{degrees(chosen[2])}, {degrees(chosen[3])} E · {states[chosen[5]]}</strong>
           <p>{chosen[4] === null ? 'Elevation unavailable' : chosen[4].toFixed(0) + ' m elevation'}{chosen[6] && ' · ' + chosen[6]}</p>
           <p>Sun {hours(metric(chosen, data, 'sun_' + period + 'h'))} · Earth {hours(metric(chosen, data, 'earth_' + period + 'h'))} · Golden {hours(metric(chosen, data, 'golden_' + period + 'h'))}</p>
+          {layer === 'slip_proof' && <p>Slip-proof: {metric(chosen, data, 'slip_proof')?.toFixed(1) ?? '—'}{metric(chosen, data, 'slip_proof') !== null && '%'}</p>}
           <p>Longest in 72 h · Sun {hours(metric(chosen, data, 'longest_sun_h'))} · Earth {hours(metric(chosen, data, 'longest_earth_h'))}</p>
         </aside>}
         {selected && <div className="map-actions">

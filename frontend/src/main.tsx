@@ -5,6 +5,8 @@ import { PolarMap, Sky, Timeline } from './Charts'
 import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
 import type { DatasetStatus, Result, Scenario, Site } from './types'
 import { Planning } from './Planning'
+import { Resilience, scoreLabel } from './Resilience'
+import type { ResilienceResult } from './Resilience'
 import { FeasibilityMap } from './FeasibilityMap'
 import { FieldGuide } from './FieldGuide'
 import { readScenario } from './exports'
@@ -18,6 +20,7 @@ function App() {
   const [dataset, setDataset] = useState<DatasetStatus>()
   const [selected, setSelected] = useState(() => readScenario(location.search) === initial ? defaultSite : 'custom')
   const [scenario, setScenario] = useState<Scenario>(() => readScenario(location.search))
+  const [resilience, setResilience] = useState<ResilienceResult>()
   const [result, setResult] = useState<Result>()
   const [error, setError] = useState('')
   const [catalogError, setCatalogError] = useState('')
@@ -50,7 +53,7 @@ function App() {
   }, [playing, result, speed])
 
   function apply(next: Scenario) {
-    setBusy(true); setError(''); setResult(undefined); setIndex(0); setPlaying(false); setScenario(next)
+    setBusy(true); setError(''); setResilience(undefined); setResult(undefined); setIndex(0); setPlaying(false); setScenario(next)
   }
   function selectSite(site: Site) {
     setSelected(site.id)
@@ -150,10 +153,12 @@ function App() {
             <section className="panel verdict">
               <div className="section-title"><h2>Mission verdict</h2><span className={'tag ' + result.verdict.status.toLowerCase().replaceAll(' ', '-')}>{result.verdict.status}</span></div>
               <p>Landing at {title} on {dateLabel(scenario.landing_utc)} UTC yields {hours(summary?.sun.first_24h?.total_hours)} of sunlight and {hours(summary?.earth.first_24h?.total_hours)} of direct-to-Earth visibility in the first 24 hours{basis === 'geometric' ? ' on the reference sphere' : ''}.</p>
+              {resilience && <p><strong>Slip-proof: {scoreLabel(resilience.score)}</strong> · {resilience.passes} of {resilience.total} landing times pass outright.</p>}
               <p>{result.verdict.limiting_factor ? 'Limiting condition: ' + result.verdict.limiting_factor : 'All configured mission thresholds are met.'}</p>
               <ul>{result.verdict.rules.map(rule => <li key={rule.name}><span>{rule.name}</span><b>{rule.actual === null ? 'Unavailable' : rule.actual.toFixed(2) + ' ' + rule.unit} / {rule.required} {rule.unit} · {rule.status}</b></li>)}</ul>
               {result.warnings.map(warning => <p className="fine" key={warning}>{warning}</p>)}
             </section>
+            <Resilience scenario={scenario} onReport={setResilience} />
           </>}
         </div>
       </div>

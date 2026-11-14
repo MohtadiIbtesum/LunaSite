@@ -18,13 +18,14 @@ from pydantic import BaseModel, Field
 from .config import PROCESSED
 from .ephemeris import missing_kernels
 from .metrics import summarize
+from .resilience import ResilienceRequest, slip_proof
 from .scenarios import MODEL, Scenario, run_scenario
 from .terrain import DEM, RADIUS_M, lola_coordinates
 
 EXTENT_KM = float(lola_coordinates(-80, 90)[0]) / 1000
 TILE_SIZE = 8
 OVERVIEW_KM = 50
-FORMAT = 1
+FORMAT = 2
 STATUS = ("INSUFFICIENT DATA", "FAIL", "MARGINAL", "PASS")
 METRICS = ("sun", "earth", "golden")
 CACHE = PROCESSED / "feasibility"
@@ -35,6 +36,7 @@ class GridRequest(BaseModel):
     spacing_km: Literal[0.5, 1, 2, 3, 4, 5] = 1
     tile: tuple[int, int] | None = None
     assessment_days: int = Field(0, ge=0, le=30)
+    include_resilience: bool = False
 
 
 def coordinates(x, y):
@@ -95,8 +97,11 @@ def _evaluate(payload):
             passes = verdicts.count("PASS")
             contour = ("always" if passes == len(verdicts) else "never" if passes == 0
                        else "date_only" if passes == 1 and status == "PASS" else "variable")
+    score = None
+    if spec.include_resilience and full:
+        score = slip_proof(ResilienceRequest(scenario=base))["score"]
     return [x, y, latitude, longitude, result["elevation_m"] if result["terrain_coverage"] != "unavailable" else None,
-            STATUS.index(status), reason, *metrics, *longest, contour]
+            STATUS.index(status), reason, *metrics, *longest, contour, score]
 
 
 def compute(spec, progress=lambda done, total: None, workers=1):
@@ -121,7 +126,7 @@ def compute(spec, progress=lambda done, total: None, workers=1):
             "tile": spec.tile, "assessment_days": spec.assessment_days, "scenario": spec.scenario.model_dump(mode="json"),
             "columns": ["x_km", "y_km", "latitude_deg", "longitude_deg", "elevation_m", "status", "limiting_factor",
                         *[f"{kind}_{hours}h" for kind in METRICS for hours in (24, 48, 72)],
-                        *[f"longest_{kind}_h" for kind in METRICS], "contour"], "cells": cells}
+                        *[f"longest_{kind}_h" for kind in METRICS], "contour", "slip_proof"], "cells": cells}
 
 
 def save_tile(path, data):
@@ -149,7 +154,7 @@ def read_tile(path):
             row = [None if np.isnan(value) else float(value) for value in values]
             row[5] = int(row[5])
             row.insert(6, str(reason) or None)
-            row.append(str(contour) or None)
+            row.insert(19, str(contour) or None)
             result["cells"].append(row)
     return result
 
@@ -185,8 +190,9 @@ class GridJobs:
         points = grid(spec)
         if not points:
             raise ValueError("This tile is outside the south-polar grid.")
-        if spec.assessment_days and any(not 1900 <= (spec.scenario.landing_utc + timedelta(days=offset)).year <= 2100
-                                        for offset in (-spec.assessment_days, spec.assessment_days)):
+        days = 30 if spec.include_resilience else spec.assessment_days
+        if days and any(not 1900 <= (spec.scenario.landing_utc + timedelta(days=offset)).year <= 2100
+                        for offset in (-days, days)):
             raise ValueError("The assessment window must stay within 1900–2100.")
         key = fingerprint(spec)
         with self.lock:

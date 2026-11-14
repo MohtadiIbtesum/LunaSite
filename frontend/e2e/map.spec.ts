@@ -9,7 +9,7 @@ test('opens the polar grid, changes layers and pins a real tile cell', async ({ 
   await expect(cells.first()).toBeVisible({ timeout: 120_000 })
   await page.getByLabel('Map layer').selectOption('earth')
   await page.getByLabel('Metrics window').selectOption('48')
-  await expect(page.getByText('48 h', { exact: true }).last()).toBeVisible()
+  await expect(page.locator('.map-legend').getByText('48 h', { exact: true })).toBeVisible()
   await cells.nth(Math.floor(await cells.count() / 2)).click()
   await page.getByRole('button', { name: 'Pin cell', exact: true }).click()
   await expect(page.getByRole('table').getByRole('rowheader').filter({ hasText: 'Grid' })).toBeVisible()

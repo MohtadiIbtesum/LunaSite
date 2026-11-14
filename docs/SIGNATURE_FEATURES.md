@@ -5,7 +5,7 @@ The existing planner supplies topocentric SPICE positions, LOLA horizon masking,
 | Order | Work | Initial state |
 | --- | --- | --- |
 | A | Polar feasibility grid, tiled outputs, date and rule controls, inspect and pin cells | Implemented with regional overview and on-demand detail tiles |
-| B | Slip-Proof scoring, survival curve, map layer and ranking | Pending |
+| B | Slip-Proof scoring, survival curve, map layer and ranking | Implemented for site, comparison and map |
 | D | Mission Replay and reproducible Horizons validation | Pending |
 | C | First-person terrain scene | Pending |
 | Demo | Narrated offline walkthrough with pause, skip and loop | Pending |

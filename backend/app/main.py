@@ -8,6 +8,7 @@ from .scenarios import CATALOG, MODEL, Scenario, run_scenario
 from .terrain import DEM
 from .planning import SlipRequest, launch_slip
 from .polar_grid import GridRequest, jobs
+from .resilience import ResilienceRequest, slip_proof
 
 app = FastAPI(title="LunaSite", version="0.1.0")
 
@@ -43,6 +44,14 @@ def timeseries(request: Scenario):
 def slip(request: SlipRequest):
     try:
         return launch_slip(request)
+    except EphemerisUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@app.post("/api/slip-resilience")
+def resilience(request: ResilienceRequest):
+    try:
+        return slip_proof(request)
     except EphemerisUnavailable as error:
         raise HTTPException(503, str(error)) from error
 
