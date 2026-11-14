@@ -1,0 +1,10 @@
+# Model assumptions
+
+- Coordinates are planetocentric and east-positive in the DE440 lunar Mean Earth frame variant aligned to DE421. The observer is fixed at the requested latitude, longitude and radial height. The reference lunar radius is 1,737.4 km. Azimuth increases clockwise from local north.
+- Time input is UTC. SPICE converts UTC to ephemeris time. Apparent vectors use converged reception light time plus stellar aberration without atmospheric refraction. Future UTC conversions assume the bundled leap-second table through its last recorded leap second.
+- The terrain algorithm samples the 80 m LOLA GeoTIFF bilinearly, at 1° azimuth and 40 m distance increments to 100 km. It accounts for curvature and separately evaluates antenna and panel height. Missing values invalidate each affected ray. Mission verdicts require complete 360° coverage.
+- The terrain horizon uses a spherical horizon floor corrected for instrument height. Terrain within one DEM pixel, terrain past the trace range and subgrid relief can change the true horizon.
+- Sunlight starts when any part of the solar disk clears the horizon. Direct-to-Earth uses the center of Earth as the line-of-sight criterion. Thermal behavior, lunar eclipses, the visibility of individual ground stations and RF link performance are outside the model.
+- The panel index reports relative positive incidence with a visibility gate. It assumes a north-facing vertical panel or north-facing 75° tilt where selected. Partial solar flux, reflected light, panel size and temperature are outside this estimate.
+- Crossings are linearly interpolated between samples. Features shorter than the selected cadence can be missed. Minimum critical elevation is a sampled minimum. The display uses the chosen simulation UTC.
+- Feasibility uses initial continuous sunlight, total Earth-center visibility over 24 hours, sampled critical Sun elevation, and continuous terrain-clear sunlight for the critical window. Marginal means the measured value is within the configured fractional shortfall of its threshold.

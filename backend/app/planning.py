@@ -47,9 +47,10 @@ def launch_slip(request):
             if 1900 <= instant.year <= 2100:
                 shifted = scenario.model_copy(update={"landing_utc": instant, "duration_hours": 24})
                 rows.append(planning_row(shifted, name, distance, offset))
+    candidates = {site["name"] for site in CATALOG if site["status"] == "candidate"}
     valid = [row for row in rows if row["score"] is not None and row["status"] in ("PASS", "MARGINAL")]
     date_options = [row for row in valid if row["distance_km"] == 0 and row["offset_days"] != 0]
-    site_options = [row for row in valid if row["distance_km"] > 0 and row["offset_days"] == 0]
+    site_options = [row for row in valid if row["name"] in candidates and row["distance_km"] > 0 and row["offset_days"] == 0]
 
     def rank(row):
         return STATUS_ORDER[row["status"]], -row["score"], abs(row["offset_days"]), row["distance_km"]

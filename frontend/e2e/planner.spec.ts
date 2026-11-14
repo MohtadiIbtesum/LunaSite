@@ -17,7 +17,7 @@ test('plans, shifts, compares, analyzes and exports a real landing scenario', as
   await dates.fill('1')
   await page.getByRole('button', { name: 'Calculate launch slip' }).click()
   await page.getByRole('button', { name: /Selected coordinates, shift 0 days/ }).click()
-  await expect(page.getByText(/Sun .* Earth .* Golden/)).toBeVisible()
+  await expect(page.getByText(/^Selected coordinates .* Sun .* Earth .* Golden/)).toBeVisible()
   const exportEvent = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export JSON' }).click()
   expect((await exportEvent).suggestedFilename()).toBe('lunasite-scenario.json')
