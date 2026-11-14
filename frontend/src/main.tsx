@@ -4,6 +4,7 @@ import { evaluate, request } from './api'
 import { PolarMap, Sky, Timeline } from './Charts'
 import { atSite, dateLabel, defaultSite, hours, initial, shift } from './planner'
 import type { DatasetStatus, Result, Scenario, Site } from './types'
+import { Planning } from './Planning'
 import './style.css'
 
 function App() {
@@ -90,6 +91,16 @@ function App() {
               <label>Antenna (m)<input type="number" min="0" max="50" step="0.1" defaultValue={scenario.antenna_height_m}
                 onBlur={event => { const v = event.target.valueAsNumber; if (v >= 0 && v <= 50 && v !== scenario.antenna_height_m) apply({ ...scenario, antenna_height_m: v }) }} /></label>
             </div>
+            <label>Mission rules<select value={scenario.preset} onChange={event => apply({ ...scenario, preset: event.target.value as Scenario['preset'] })}>
+              <option value="lander">Short-duration lander</option><option value="rover">Long-lived rover</option><option value="relay">Relay-supported</option><option value="custom">Custom thresholds</option>
+            </select></label>
+            {scenario.preset === 'custom' && <div className="fields">
+              {([['continuous_sun_hours', 'Continuous Sun (h)', 0, 24], ['dte_hours', 'Earth visibility (h)', 0, 24], ['critical_sun_deg', 'Minimum Sun (°)', 0, 90], ['critical_hours', 'Critical window (h)', 0.1, 24], ['marginal_fraction', 'Marginal fraction', 0, 0.5]] as const).map(([key, label, min, max]) =>
+                <label key={key}>{label}<input type="number" min={min} max={max} step={0.01} defaultValue={scenario.custom_rules[key]} onBlur={event => {
+                  const value = event.target.valueAsNumber
+                  if (value >= min && value <= max && value !== scenario.custom_rules[key]) apply({ ...scenario, custom_rules: { ...scenario.custom_rules, [key]: value } })
+                }} /></label>)}
+            </div>}
             <label>Panel orientation<select value={scenario.panel_mode} onChange={event => apply({ ...scenario, panel_mode: event.target.value as Scenario['panel_mode'] })}>
               <option value="horizontal">Horizontal</option><option value="vertical">Vertical, facing north</option><option value="tracking">Sun tracking</option><option value="polar_tilt">Polar tilt, facing north</option>
             </select></label>
@@ -119,6 +130,7 @@ function App() {
             <Timeline result={result} index={index} onIndex={value => { setPlaying(false); setIndex(value) }} />
             <section className="panel verdict">
               <div className="section-title"><h2>Mission verdict</h2><span className={'tag ' + result.verdict.status.toLowerCase().replaceAll(' ', '-')}>{result.verdict.status}</span></div>
+              <p>Landing at {title} on {dateLabel(scenario.landing_utc)} UTC yields {hours(summary?.sun.first_24h?.total_hours)} of sunlight and {hours(summary?.earth.first_24h?.total_hours)} of direct-to-Earth visibility in the first 24 hours{basis === 'geometric' ? ' on the reference sphere' : ''}.</p>
               <p>{result.verdict.limiting_factor ? 'Limiting condition: ' + result.verdict.limiting_factor : 'All configured mission thresholds are met.'}</p>
               <ul>{result.verdict.rules.map(rule => <li key={rule.name}><span>{rule.name}</span><b>{rule.actual === null ? 'Unavailable' : rule.actual.toFixed(2) + ' ' + rule.unit} / {rule.required} {rule.unit} · {rule.status}</b></li>)}</ul>
               {result.warnings.map(warning => <p className="fine" key={warning}>{warning}</p>)}
@@ -126,6 +138,7 @@ function App() {
           </>}
         </div>
       </div>
+      <Planning scenario={scenario} name={title} result={result} />
       <footer><span>LunaSite · Lunar environmental planning</span><span>All times UTC · {result?.frame ?? 'Moon-fixed coordinates'}</span></footer>
     </main>
   </>

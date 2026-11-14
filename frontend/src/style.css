@@ -96,3 +96,23 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 18px
 @media(max-width: 800px) { .layout { grid-template-columns: minmax(205px, 230px) minmax(0, 1fr); } .workspace { padding-inline: 14px; } .stat { padding-inline: 8px; } }
 @media(max-width: 660px) { .layout { grid-template-columns: 1fr; } .mission-coordinate, .header-label { display: none; } .workspace { padding-top: 20px; } .topbar { padding-inline: 14px; } .side { grid-template-columns: 1fr; } }
 @media(prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.planning { display: grid; gap: 14px; margin-top: 14px; }
+.planning-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 14px; font-size: 12px; }
+.planning-controls input { width: 110px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+th, td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead { color: var(--soft); }
+th small { display: block; color: var(--soft); font-weight: 400; }
+td button { margin-left: 5px; }
+.best { color: var(--earth); font-weight: 700; }
+.heatmap { margin-top: 6px; }
+.heatmap td, .heatmap th { padding: 4px; }
+.heatmap button:not(.marker) { padding: 4px 6px; margin: 0; }
+.heatmap button.pass { color: var(--earth); background: #123542; }
+.heatmap button.marginal { color: var(--sun); background: #382a16; }
+.heatmap button.fail { color: #ffa8b2; background: #39202c; }
+.heatmap button.insufficient-data { color: #d7c5ff; background: #2a2340; }
+.planning .fine, .detail, .alternatives { margin-top: 10px; }
+.alternatives h3 { font-size: 13px; font-weight: 650; }

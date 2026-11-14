@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { evaluate, request } from './api'
+import { dateLabel, hours, shift } from './planner'
+import type { Result, Scenario, Status, WindowKind } from './types'
+
+interface Saved {
+  name: string
+  result: Result
+}
+interface Row {
+  name: string
+  offset_days: number
+  landing_utc: string
+  distance_km: number
+  status: Status
+  limiting_factor: string | null
+  hours: Record<WindowKind, number | null>
+  score: number | null
+}
+interface Slip {
+  rows: Row[]
+  date_options: Row[]
+  site_options: Row[]
+}
+const statusClass = (status: string) => status.toLowerCase().replaceAll(' ', '-')
+const statusText: Record<Status, string> = { PASS: 'P', MARGINAL: 'M', FAIL: 'F', 'INSUFFICIENT DATA': '?' }
+
+function saveJson(result: Result) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' }))
+  const anchor = Object.assign(document.createElement('a'), { href: url, download: 'lunasite-scenario.json' })
+  anchor.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function Planning({ scenario, name, result }: { scenario: Scenario; name: string; result?: Result }) {
+  const [saved, setSaved] = useState<Saved[]>([])
+  const [days, setDays] = useState(14)
+  const [distance, setDistance] = useState(150)
+  const [range, setRange] = useState(14)
+  const [slip, setSlip] = useState<Slip>()
+  const [cell, setCell] = useState<Row>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const groups = [...new Set(slip?.rows.map(row => row.name))]
+  const active = saved.length > 0 ? saved : result ? [{ name, result }] : []
+
+  async function duplicate() {
+    if (!result || saved.length >= 4) return
+    setBusy(true); setError('')
+    try {
+      const data = await evaluate(shift(scenario, days))
+      setSaved(current => [...(current.length ? current : [{ name, result }]), { name, result: data }].slice(0, 4))
+    } catch (failure) { setError((failure as Error).message) }
+    finally { setBusy(false) }
+  }
+
+  async function calculate() {
+    setBusy(true); setError(''); setSlip(undefined); setCell(undefined)
+    try {
+      setSlip(await request<Slip>('/launch-slip', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario, days: range, distance_km: distance }),
+      }))
+    } catch (failure) { setError((failure as Error).message) }
+    finally { setBusy(false) }
+  }
+
+  function metric(item: Saved, kind: WindowKind) {
+    return item.result.terrain_coverage === 'complete' ? item.result.metrics.terrain[kind].first_24h?.total_hours : null
+  }
+
+  return <div className="planning">
+    <section className="panel verdict">
+      <div className="section-title"><div><h2>Scenario comparison</h2><p>Save up to four site and date combinations.</p></div>
+        <button disabled={!result} onClick={() => result && saveJson(result)}>Export JSON</button></div>
+      <div className="planning-controls">
+        <button disabled={!result || saved.length >= 4 || busy} onClick={() => { if (result) setSaved([...saved, { name, result }]) }}>Add current scenario</button>
+        <label>Offset days<input aria-label="Duplicate offset days" type="number" min="-365" max="365" value={days} onChange={event => setDays(Number(event.target.value))} /></label>
+        <button disabled={!result || saved.length >= 4 || busy || !Number.isInteger(days) || Math.abs(days) > 365} onClick={duplicate}>Duplicate and shift</button>
+      </div>
+      {active.length > 0 && <div className="table-scroll"><table>
+        <thead><tr><th>Site · UTC landing</th><th>Sunlight</th><th>Direct to Earth</th><th>Golden Hours</th><th>Verdict</th><th>Score / 100</th></tr></thead>
+        <tbody>{active.map((item, index) => {
+          const values = (['sun', 'earth', 'golden'] as const).map(kind => metric(item, kind))
+          const [sun, earth, golden] = values
+          const score = sun != null && earth != null && golden != null ? (0.4 * sun + 0.4 * earth + 0.2 * golden) / 24 * 100 : null
+          return <tr key={index}><th>{item.name}<small>{dateLabel(item.result.scenario.landing_utc)}</small></th>
+            {(['sun', 'earth', 'golden'] as const).map((kind, column) => {
+              const value = values[column]
+              const best = active.length > 1 && value != null && value === Math.max(...active.flatMap(entry => metric(entry, kind) ?? []))
+              return <td key={kind} className={best ? 'best' : ''}>{hours(value)}</td>
+            })}
+            <td className={statusClass(item.result.verdict.status)}>{item.result.verdict.status}</td><td>{score?.toFixed(1) ?? '—'}
+              {saved.length > 0 && <button aria-label={'Remove scenario ' + (index + 1)} onClick={() => setSaved(saved.filter((_, i) => i !== index))}>×</button>}</td></tr>
+        })}</tbody>
+      </table></div>}
+      <p className="fine">First 24 h, complete terrain coverage required. Score weights sunlight 40%, direct to Earth 40%, Golden Hours 20%. Each duration is normalized by 24 h.</p>
+    </section>
+    <section className="panel verdict">
+      <div className="section-title"><div><h2>Launch-slip analysis</h2><p>Compare nearby sites and shifted landing dates using the current mission rules.</p></div></div>
+      <div className="planning-controls">
+        <label>Days either side<input type="number" min="1" max="21" value={range} onChange={event => setRange(Number(event.target.value))} /></label>
+        <label>Nearby radius (km)<input type="number" min="1" max="500" value={distance} onChange={event => setDistance(Number(event.target.value))} /></label>
+        <button disabled={busy || !Number.isInteger(range) || range < 1 || range > 21 || distance < 1 || distance > 500} onClick={calculate}>Calculate launch slip</button>
+      </div>
+      {busy && <p role="status">Calculating scenarios…</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {slip && <>
+        <p className="fine">P Pass · M Marginal · F Fail · ? Insufficient data. Select a cell for metrics.</p>
+        <div className="table-scroll"><table className="heatmap">
+          <thead><tr><th>Site / day shift</th>{slip.rows.filter(row => row.name === groups[0]).map(row => <th key={row.offset_days}>{row.offset_days > 0 ? '+' : ''}{row.offset_days}</th>)}</tr></thead>
+          <tbody>{groups.map(group => <tr key={group}><th>{group}</th>{slip.rows.filter(row => row.name === group).map(row =>
+            <td key={row.offset_days}><button className={statusClass(row.status)} onClick={() => setCell(row)}
+              title={dateLabel(row.landing_utc) + ' UTC · ' + row.status}
+              aria-label={`${row.name}, shift ${row.offset_days} days, ${row.status}`}>{statusText[row.status]}</button></td>)}</tr>)}</tbody>
+        </table></div>
+        {cell && <p className="detail">{cell.name} · {dateLabel(cell.landing_utc)} UTC · {cell.status} · Sun {hours(cell.hours.sun)} · Earth {hours(cell.hours.earth)} · Golden {hours(cell.hours.golden)}{cell.limiting_factor && ' · ' + cell.limiting_factor}</p>}
+        {[['Alternative dates', slip.date_options], ['Nearby alternatives on the same landing date', slip.site_options]].map(([title, options]) =>
+          <div className="alternatives" key={title as string}><h3>{title as string}</h3>{(options as Row[]).length ? <ul>{(options as Row[]).map(row =>
+            <li key={row.name + row.landing_utc}><span>{row.name} · {dateLabel(row.landing_utc)} UTC · {row.distance_km.toFixed(1)} km</span><b>{row.status} · {row.score?.toFixed(1)}</b></li>)}</ul> : <p className="fine">No passing or marginal options with complete terrain coverage.</p>}</div>)}
+      </>}
+    </section>
+  </div>
+}
