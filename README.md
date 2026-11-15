@@ -85,6 +85,8 @@ For the real-data browser workflow, build the frontend and prepare the cache fir
 
 ## Deploy with Docker
 
+For a free Render Web Service, choose Docker, use the repository root, and set `PORT=8000`, `LUNASITE_BUNDLE_DATA=1`, and `LUNASITE_GRID_WORKERS=1`. Set the health check to `/api/health`. The build includes the NASA datasets, hillshade, and the two demonstration overview grids. The running service can regenerate other grids as needed. Render's free service may sleep between visits, and any grids generated after startup can be lost when it restarts. [Render Docker setup](https://render.com/docs/docker) · [Free plan limits](https://render.com/docs/free)
+
 Build using `docker build -t lunasite .`. Attach a persistent volume and prepare it with `docker run --rm -v lunasite-data:/datasets lunasite python -m scripts.fetch_data` and `docker run --rm -v lunasite-data:/datasets lunasite python -m scripts.precompute_hillshade`. Serve the resulting image with `docker run --rm -p 127.0.0.1:8000:8000 -v lunasite-data:/datasets lunasite`. Docker execution requires a host with Docker installed. The application serves both the static frontend and science API from the same origin. For external service, place it behind your TLS reverse proxy.
 
 See [data provenance](DATA_SOURCES.md), [validation](VALIDATION.md), [model assumptions](MODEL_ASSUMPTIONS.md), [architecture](ARCHITECTURE.md), and the [live demo](DEMO.md).

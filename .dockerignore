@@ -1,5 +1,6 @@
 .git
 .venv
+/distribution
 **/__pycache__
 .pytest_cache
 frontend/node_modules

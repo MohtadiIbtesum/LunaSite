@@ -31,6 +31,12 @@ METRICS = ("sun", "earth", "golden")
 CACHE = PROCESSED / "feasibility"
 
 
+def grid_workers():
+    default = min(4, os.cpu_count() or 1)
+    configured = int(os.getenv("LUNASITE_GRID_WORKERS", str(default)))
+    return max(1, min(default, configured))
+
+
 class GridRequest(BaseModel):
     scenario: Scenario
     spacing_km: Literal[0.5, 1, 2, 3, 4, 5] = 1
@@ -172,8 +178,7 @@ class GridJobs:
                 self.pending[key] = (done, total)
 
         try:
-            workers = 1 if getattr(os, "frozen", False) else min(4, os.cpu_count() or 1)
-            save_tile(CACHE / f"{key}.npz", compute(spec, progress, workers))
+            save_tile(CACHE / f"{key}.npz", compute(spec, progress, grid_workers()))
         except Exception as error:
             with self.lock:
                 if len(self.failed) >= 16:
